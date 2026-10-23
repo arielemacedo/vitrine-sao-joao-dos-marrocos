@@ -1,0 +1,10 @@
+{
+  "description": "Offers an interactive, visually appealing browsing experience designed to engage users and enhance navigation through intuitive design.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
