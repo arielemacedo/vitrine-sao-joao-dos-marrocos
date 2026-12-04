@@ -1,6 +1,6 @@
 import React, { useState } from "react"
 import { Producer } from "../types"
-import associationLogo from "../20260307_182104_0000.png"
+import associationLogo from "../assets/logo-associacao.png"
 import { Lock, Menu, X, Store, Grid, LogOut, User } from "lucide-react"
 
 interface HeaderProps {

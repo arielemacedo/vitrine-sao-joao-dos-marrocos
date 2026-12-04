@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react"
 import { Product, Producer } from "../types"
 import { generateDirectContactWhatsAppUrl } from "../utils/whatsapp"
-import associationLogo from "../20260307_182104_0000.png"
+import associationLogo from "../assets/logo-associacao.png"
 import {
   ArrowDownAZ,
   ArrowLeft,

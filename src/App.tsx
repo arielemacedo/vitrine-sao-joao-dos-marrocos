@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react"
 import { Producer, Product, ProductCategory, ProductStatus } from "./types"
 import { INITIAL_PRODUCERS, INITIAL_PRODUCTS } from "./data/mockData"
+import associationLogo from "./assets/logo-associacao.png"
 import { Header } from "./components/Header"
 import { ProductCard } from "./components/ProductCard"
 import { ProductDetailModal } from "./components/ProductDetailModal"
@@ -13,10 +14,8 @@ import { ProducerDashboard } from "./components/ProducerDashboard"
 import { ProductFormModal } from "./components/ProductFormModal"
 import {
   Search,
-  Sparkles,
   ShoppingBag,
   Check,
-  Store,
   SlidersHorizontal,
   ChevronDown,
 } from "lucide-react"
@@ -492,48 +491,56 @@ export default function App() {
       ) : (
         /* Tela 01 - Vitrine Principal */
         <main>
-          {/* Hero com a foto da associação */}
-          <section className="home-hero shell">
-            <img
-              className="home-hero-image"
-              src="/associacao-produtores.png"
-              alt="Plantação de banana e outras culturas da Associação São João dos Marrocos"
-            />
-            <div className="home-hero-shade" />
-            <div className="home-hero-content">
-              <div className="home-hero-copy">
-                <span className="home-hero-tag">
-                  <Sparkles size={13} /> Associação São João dos Marrocos
-                </span>
-                <h1>Da nossa terra para a sua mesa</h1>
-                <p>
-                  Conheça quem cultiva com carinho e leve os sabores da nossa
-                  comunidade para casa.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleNavigateProducers}
-                className="home-hero-button"
-              >
-                <Store size={14} />
-                <span>Conheça nossos produtores</span>
-              </button>
-            </div>
-          </section>
-
           {/* Vitrine de Produtos */}
           <section className="section home-products shell" id="produtos">
-            <div className="section-heading flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+            <div className="compact-banner">
+              <div className="compact-banner-inner">
+                <div className="compact-banner-content">
+                  <span className="compact-banner-tag">
+                    <img
+                      src={associationLogo}
+                      alt=""
+                      className="h-5 w-5 rounded-full bg-white object-contain p-0.5"
+                    />
+                    Associação São João dos Marrocos
+                  </span>
+                  <h1>Sabores da nossa terra</h1>
+                  <p>
+                    Conheça os produtos da agricultura familiar e compre direto
+                    dos produtores da associação.
+                  </p>
+                </div>
+              </div>
+              <div className="compact-banner-bg" aria-hidden="true" />
+            </div>
+            <div className="section-heading flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-4 sm:mb-6">
               <div>
                 <h2>Nossos Produtos</h2>
-                <p>Frescos da roça, direto com o produtor via WhatsApp.</p>
               </div>
             </div>
 
             <div className="catalog-layout">
               <div className="catalog-results">
+                {/* Categorias Rápidas em formato de Chips/Pills */}
+                <div
+                  className="categories mb-3 sm:mb-4"
+                  role="tablist"
+                  aria-label="Categorias de produtos"
+                >
+                  {CATEGORIES.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeCategory === cat}
+                      className={activeCategory === cat ? "active" : ""}
+                      onClick={() => setActiveCategory(cat)}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+
                 <div className="catalog-results-bar">
                   <div className="catalog-search-group">
                     <label className="search-box">

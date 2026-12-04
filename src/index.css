@@ -107,7 +107,7 @@ img { display: block; max-width: 100%; }
   min-height: 200px;
   align-items: flex-end;
   overflow: hidden;
-  margin-top: 16px;
+  margin-top: 2px;
   margin-bottom: 6px;
   border-radius: 20px;
   background: var(--forest-dark);
@@ -189,10 +189,11 @@ img { display: block; max-width: 100%; }
 
 /* Vitrine & Sections */
 .section { padding-block: 16px 60px; }
-.home-products { padding-top: 6px; }
+.home-products { padding-top: 8px; }
+.home-products > .compact-banner { margin-top: 0; }
 .section-heading { margin-bottom: 20px; }
 .section-heading h2 { margin: 4px 0 0; color: var(--forest-dark); font-family: var(--serif); font-size: clamp(24px, 3.5vw, 34px); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
-.section-heading > p { max-width: 600px; margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.section-heading p { max-width: 600px; margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .eyebrow, .kicker { display: inline-flex; align-items: center; gap: 6px; color: var(--leaf); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 
 /* Catalog Toolbar - Espaçamento Generoso Ajustado */
@@ -435,8 +436,25 @@ img { display: block; max-width: 100%; }
   .product-detail-actions { padding-top: 16px; }
 
   .section { padding-block: 10px 80px; }
-  .section-heading h2 { font-size: 21px; }
-  .section-heading > p { font-size: 12px; }
+  .section-heading h2 { font-size: 20px; }
+  .section-heading p { font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+
+  .categories {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-bottom: 12px;
+  }
+  .categories::-webkit-scrollbar {
+    display: none;
+  }
+  .categories button {
+    flex-shrink: 0;
+    padding: 6px 14px;
+    font-size: 12px;
+  }
 
   .toast {
     top: 14px;
