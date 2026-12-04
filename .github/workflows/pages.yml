@@ -31,6 +31,7 @@ jobs:
         with:
           path: dist
   deploy:
+    if: ${{ !github.event.repository.private || vars.ENABLE_PRIVATE_PAGES == 'true' }}
     needs: build
     runs-on: ubuntu-latest
     permissions:

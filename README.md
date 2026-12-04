@@ -57,3 +57,5 @@ O projeto não inclui `robots.txt` nem estabelece restrições de rastreamento p
 - Alterações de produtos e perfis só são confirmadas na tela após persistência local; erros de armazenamento são apresentados ao usuário.
 
 `npm test` cobre regressões de regras e handlers com simulações de navegador. Esses testes não substituem a verificação visual e de pop-ups em um celular real. A autorização no frontend organiza o protótipo, mas não oferece segurança de servidor; o login continua demonstrativo e a sincronização entre dispositivos depende de backend.
+
+Enquanto o repositório for privado, o workflow executa as verificações e o build, mas pula a publicação. Se contratar um plano compatível e ativar o Pages, defina a variável de repositório `ENABLE_PRIVATE_PAGES=true` para habilitar o deploy.
