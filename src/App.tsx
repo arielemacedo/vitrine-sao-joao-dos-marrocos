@@ -1,3 +1,5 @@
+import { normalizePhone } from "./utils/validation"
+import { removeUnavailableItems } from "./utils/cart"
 import React, { useState, useEffect, useMemo } from "react"
 import { Producer, Product, ProductCategory, ProductStatus } from "./types"
 import { INITIAL_PRODUCERS, INITIAL_PRODUCTS } from "./data/mockData"
@@ -96,19 +98,8 @@ function loadProducts(): Product[] {
       }
       return product
     })
-    const seededProduct = INITIAL_PRODUCTS.find(
-      (product) => product.id === "p-15",
-    )
-    if (
-      seededProduct &&
-      !products.some((product) => product.id === seededProduct.id)
-    ) {
-      products.push(seededProduct)
-      migrated = true
-    }
-
     if (migrated) {
-      localStorage.setItem("marrocos_products", JSON.stringify(products))
+      try { localStorage.setItem("marrocos_products", JSON.stringify(products)) } catch { /* Mantém os dados carregados se o armazenamento estiver cheio. */ }
     }
     return products
   } catch {
@@ -123,6 +114,17 @@ function loadProducers(): Producer[] {
 
     let migrated = false
     const producers = (JSON.parse(saved) as Producer[]).map((producer) => {
+      const legacyPhones: Record<string, string> = {
+        "prod-1": "89999123456",
+        "prod-3": "89994433221",
+      }
+      if (producer.phone === legacyPhones[producer.id]) {
+        const updatedPhone = INITIAL_PRODUCERS.find(initial => initial.id === producer.id)?.phone
+        if (updatedPhone) {
+          producer = { ...producer, phone: updatedPhone }
+          migrated = true
+        }
+      }
       const initialProducer = INITIAL_PRODUCERS.find(
         (initial) => initial.id === producer.id,
       )
@@ -153,7 +155,7 @@ function loadProducers(): Producer[] {
     }
 
     if (migrated) {
-      localStorage.setItem("marrocos_producers", JSON.stringify(producers))
+      try { localStorage.setItem("marrocos_producers", JSON.stringify(producers)) } catch { /* Preserva os dados carregados. */ }
     }
     return producers
   } catch {
@@ -170,31 +172,31 @@ export default function App() {
   const [cart, setCart] = useState<Record<string, number>>(() => {
     try {
       const saved = localStorage.getItem("marrocos_cart")
-      return saved ? JSON.parse(saved) : {}
+      const parsed = saved ? JSON.parse(saved) : {}
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? removeUnavailableItems(parsed, products) : {}
     } catch {
       return {}
     }
   })
 
   const [clientName, setClientName] = useState<string>(() => {
-    return localStorage.getItem("marrocos_client_name") || ""
+    try { return localStorage.getItem("marrocos_client_name") || "" } catch { return "" }
   })
 
-  // Save changes to localStorage
   useEffect(() => {
-    localStorage.setItem("marrocos_producers", JSON.stringify(producers))
-  }, [producers])
-
-  useEffect(() => {
-    localStorage.setItem("marrocos_products", JSON.stringify(products))
+    setCart(current => removeUnavailableItems(current, products))
   }, [products])
 
+  // Alterações de produtos e perfis são persistidas antes de atualizar a tela.
   useEffect(() => {
-    localStorage.setItem("marrocos_cart", JSON.stringify(cart))
+    try { localStorage.setItem("marrocos_cart", JSON.stringify(cart)) }
+    catch { setToast("Não foi possível salvar a sacola neste navegador.") }
   }, [cart])
 
   useEffect(() => {
-    localStorage.setItem("marrocos_client_name", clientName)
+    try { localStorage.setItem("marrocos_client_name", clientName) }
+    catch { setToast("Não foi possível salvar seu nome neste navegador.") }
   }, [clientName])
 
   // Navigation & View state
@@ -238,16 +240,18 @@ export default function App() {
   }
 
   // Cart operations
-  const cartCount = Object.values(cart).reduce((total, qty) => total + qty, 0)
+  const availableCart = removeUnavailableItems(cart, products)
+  const cartCount = Object.values(availableCart).reduce((total, qty) => total + qty, 0)
   const cartTotal = products.reduce(
-    (total, p) => total + p.price * (cart[p.id] || 0),
+    (total, p) => total + p.price * (availableCart[p.id] || 0),
     0,
   )
 
   const handleAddToCart = (product: Product) => {
+    if (!products.some(item => item.id === product.id && item.status === "Ativo")) return
     setCart((curr) => ({
       ...curr,
-      [product.id]: (curr[product.id] || 0) + 1,
+      [product.id]: Math.min(Number.MAX_SAFE_INTEGER, (curr[product.id] || 0) + 1),
     }))
     showToast(`"${product.name}" adicionado à sacola!`)
     // Trigger shake animation on floating cart
@@ -257,6 +261,7 @@ export default function App() {
   }
 
   const handleSetCartQuantity = (productId: string, quantity: number) => {
+    if (!Number.isSafeInteger(quantity) || !products.some(product => product.id === productId && product.status === "Ativo")) return
     setCart((curr) => {
       const updated = { ...curr }
       if (quantity <= 0) {
@@ -269,8 +274,10 @@ export default function App() {
   }
 
   const handleUpdateCartQuantity = (productId: string, delta: number) => {
+    if (!Number.isSafeInteger(delta) || !products.some(product => product.id === productId && product.status === "Ativo")) return
     setCart((curr) => {
       const next = (curr[productId] || 0) + delta
+      if (!Number.isSafeInteger(next)) return curr
       const updated = { ...curr }
       if (next <= 0) {
         delete updated[productId]
@@ -321,55 +328,60 @@ export default function App() {
   }
 
   const handleLogout = () => {
+    setProductModalOpen(false)
+    setEditingProduct(null)
     setAuthenticatedProducer(null)
     setCurrentView("showcase")
     showToast("Sessão encerrada.")
   }
 
   const handleUpdateProducer = (updated: Producer) => {
-    setProducers((list) => list.map((p) => (p.id === updated.id ? updated : p)))
-    if (authenticatedProducer?.id === updated.id) {
-      setAuthenticatedProducer(updated)
-    }
+    if (!authenticatedProducer || updated.id !== authenticatedProducer.id) throw new Error("Entre com o perfil deste produtor para editar seus dados.")
+    if (!updated.name.trim()) throw new Error("Informe o nome do produtor.")
+    const nextProducer = { ...updated, name: updated.name.trim(), phone: normalizePhone(updated.phone).slice(2) }
+    const nextProducers = producers.map(producer => producer.id === updated.id ? nextProducer : producer)
+    try { localStorage.setItem("marrocos_producers", JSON.stringify(nextProducers)) }
+    catch { throw new Error("Não foi possível salvar o perfil. O armazenamento do navegador pode estar cheio.") }
+    setProducers(nextProducers)
+    setAuthenticatedProducer(nextProducer)
     showToast("Perfil atualizado com sucesso!")
   }
 
-  // Product CRUD (RF11, RF12)
+  const persistProducts = (nextProducts: Product[]) => {
+    try { localStorage.setItem("marrocos_products", JSON.stringify(nextProducts)) }
+    catch { throw new Error("O armazenamento do navegador está cheio. Escolha uma foto menor ou remova produtos que não usa.") }
+    setProducts(nextProducts)
+  }
+
+  const ownsProduct = (productId: string) => Boolean(authenticatedProducer && products.some(product => product.id === productId && product.producerId === authenticatedProducer.id))
+
   const handleToggleProductStatus = (productId: string) => {
-    setProducts((list) =>
-      list.map((p) => {
-        if (p.id === productId) {
-          const newStatus: ProductStatus =
-            p.status === "Ativo" ? "Inativo" : "Ativo"
-          showToast(`Produto agora está ${newStatus} na vitrine`)
-          return { ...p, status: newStatus }
-        }
-        return p
-      }),
-    )
+    if (!ownsProduct(productId)) return
+    const product = products.find(item => item.id === productId)!
+    const status: ProductStatus = product.status === "Ativo" ? "Inativo" : "Ativo"
+    try {
+      persistProducts(products.map(item => item.id === productId ? { ...item, status } : item))
+      showToast(`Produto agora está ${status.toLowerCase()} na vitrine.`)
+    } catch (error) { showToast((error as Error).message) }
   }
 
   const handleDeleteProduct = (productId: string) => {
-    setProducts((list) => list.filter((p) => p.id !== productId))
-    setCart((curr) => {
-      const updated = { ...curr }
-      delete updated[productId]
-      return updated
-    })
-    showToast("Produto excluído.")
+    if (!ownsProduct(productId)) return
+    try {
+      persistProducts(products.filter(product => product.id !== productId))
+      setCart(current => { const updated = { ...current }; delete updated[productId]; return updated })
+      showToast("Produto excluído.")
+    } catch (error) { showToast((error as Error).message) }
   }
 
   const handleSaveProduct = (product: Product) => {
+    if (!authenticatedProducer || product.producerId !== authenticatedProducer.id) throw new Error("Entre com o perfil deste produtor para salvar o produto.")
     const exists = products.some(item => item.id === product.id)
-    const nextProducts = exists
-      ? products.map(item => item.id === product.id ? product : item)
-      : [product, ...products]
-    try {
-      localStorage.setItem("marrocos_products", JSON.stringify(nextProducts))
-    } catch {
-      throw new Error("O armazenamento do navegador está cheio. Escolha uma foto menor ou remova produtos que não usa.")
-    }
-    setProducts(nextProducts)
+    if (exists && !ownsProduct(product.id)) throw new Error("Você só pode editar seus próprios produtos.")
+    if (!product.name.trim() || !product.type.trim() || !product.image.trim() || !Number.isFinite(product.price) || product.price <= 0) throw new Error("Confira nome, tipo, foto e preço do produto.")
+    if (!CATEGORIES.includes(product.category) || !["KG", "UN"].includes(product.unit) || !["Ativo", "Inativo"].includes(product.status)) throw new Error("Confira a categoria, a unidade e a situação do produto.")
+    const savedProduct = { ...product, status: exists ? product.status : "Ativo" as ProductStatus }
+    persistProducts(exists ? products.map(item => item.id === product.id ? savedProduct : item) : [savedProduct, ...products])
     showToast(exists ? `Produto "${product.name}" atualizado!` : `Novo produto "${product.name}" cadastrado!`)
     setProductModalOpen(false)
     setEditingProduct(null)
@@ -436,6 +448,8 @@ export default function App() {
     return producers.find((p) => p.id === selectedProducerId) || null
   }, [selectedProducerId, producers])
 
+  const currentDetailProduct = products.find(product => product.id === selectedProductForDetail?.id && product.status === "Ativo") || null
+
   return (
     <div className="app min-h-screen bg-[#fffdf8] text-[#18231d]">
       {/* Header com produtor no menu e sem botão de sacola (agora flutuante) */}
@@ -473,7 +487,7 @@ export default function App() {
         <ProducerPage
           producer={selectedProducer}
           products={products}
-          cart={cart}
+          cart={availableCart}
           onBack={handleNavigateHome}
           onAddToCart={handleAddToCart}
           onUpdateQuantity={handleUpdateCartQuantity}
@@ -777,7 +791,7 @@ export default function App() {
       <CartDrawer
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}
-        cart={cart}
+        cart={availableCart}
         products={products}
         producers={producers}
         onUpdateQuantity={handleUpdateCartQuantity}
@@ -789,7 +803,7 @@ export default function App() {
       />
 
       <ProductDetailModal
-        product={selectedProductForDetail}
+        product={currentDetailProduct}
         producer={
           selectedProductForDetail
             ? producers.find(

@@ -1,3 +1,4 @@
+import { parseProductPrice } from "../utils/validation"
 import { formatUnit } from "../utils/whatsapp"
 import React, { useState } from "react"
 import {
@@ -92,9 +93,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     if (!unit) errs.unit = "Unidade de medida é obrigatória (kg ou un.)."
     if (!image.trim()) errs.image = "Foto é obrigatória."
 
-    const numericPrice = parseFloat(priceStr.replace(",", "."))
-    if (isNaN(numericPrice) || numericPrice <= 0) {
-      errs.price = "Preço deve ser um valor numérico positivo."
+    const numericPrice = parseProductPrice(priceStr)
+    if (!Number.isFinite(numericPrice)) {
+      errs.price = "Informe um preço maior que zero, com até duas casas decimais."
     }
 
     setErrors(errs)
@@ -105,10 +106,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     e.preventDefault()
     if (imageLoading || !validate()) return
 
-    const numericPrice = parseFloat(priceStr.replace(",", "."))
+    const numericPrice = parseProductPrice(priceStr)
 
     const productData: Product = {
-      id: editingProduct?.id || `p-${Date.now()}`,
+      id: editingProduct?.id || `p-${crypto.randomUUID()}`,
       producerId: editingProduct?.producerId || producerId,
       name: name.trim(),
       type: type.trim(),

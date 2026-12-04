@@ -6,7 +6,7 @@ export const INITIAL_PRODUCERS: Producer[] = [
     name: "Seu João Ferreira",
     email: "joao@marrocos.com",
     password: "123",
-    phone: "89999123456",
+    phone: "86994419240",
     community: "Associação São João dos Marrocos",
     bio: "Agricultor familiar há mais de 25 anos, produzindo hortaliças e verduras sem agrotóxicos com irrigação sustentável.",
     avatar:
@@ -32,7 +32,7 @@ export const INITIAL_PRODUCERS: Producer[] = [
     name: "Seu Francisco Sales",
     email: "francisco@marrocos.com",
     password: "123",
-    phone: "89994433221",
+    phone: "99985071314",
     community: "Associação São João dos Marrocos",
     bio: "Produz frutas tropicais nativas, mel silvestre e farinha de mandioca na casa de farinha comunitária.",
     avatar:

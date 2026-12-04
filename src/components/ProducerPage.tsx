@@ -97,7 +97,8 @@ export const ProducerPage: React.FC<ProducerPageProps> = ({
                 </div>
 
                 <a
-                  href={directWhatsAppUrl}
+                  href={directWhatsAppUrl || undefined}
+                  aria-disabled={!directWhatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 bg-[#25D366] hover:bg-[#20ba59] text-white font-bold px-3 py-1.5 rounded-lg shadow-xs transition-transform hover:scale-[1.02]"

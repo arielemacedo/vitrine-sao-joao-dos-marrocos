@@ -26,10 +26,14 @@ export const ProducerLoginModal: React.FC<ProducerLoginModalProps> = ({
     setError("")
 
     const cleanInput = emailOrUser.trim().toLowerCase()
+    if (!cleanInput || !password) {
+      setError("Informe seu e-mail ou nome completo e a senha.")
+      return
+    }
     const found = producers.find(
       (p) =>
         (p.email.toLowerCase() === cleanInput ||
-          p.name.toLowerCase().includes(cleanInput)) &&
+          p.name.toLowerCase() === cleanInput) &&
         p.password === password,
     )
 
@@ -98,7 +102,7 @@ export const ProducerLoginModal: React.FC<ProducerLoginModalProps> = ({
                 htmlFor="login-email"
                 className="block text-xs font-bold uppercase tracking-wider text-[#18231d] mb-1.5"
               >
-                E-mail ou Usuário
+                E-mail ou nome completo
               </label>
               <div className="relative">
                 <Mail

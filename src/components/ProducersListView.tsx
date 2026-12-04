@@ -129,7 +129,7 @@ export const ProducersListView: React.FC<ProducersListViewProps> = ({
               return (
                 <div
                   key={prod.id}
-                  className="group mx-auto flex w-full max-w-[260px] flex-col justify-between overflow-hidden rounded-xl border border-[#dfe4dc] bg-[#fffdf8] shadow-xs transition-shadow hover:shadow-md"
+                  className="producer-directory-card group mx-auto flex min-w-0 w-full max-w-[260px] flex-col justify-between overflow-hidden rounded-xl border border-[#dfe4dc] bg-[#fffdf8] shadow-xs transition-shadow hover:shadow-md"
                 >
                   <div>
                     <button
@@ -155,22 +155,23 @@ export const ProducersListView: React.FC<ProducersListViewProps> = ({
                           className="h-[72px] w-[72px] rounded-full border-4 border-[#fffdf8] object-cover shadow-sm"
                         />
                       </div>
-                      <h2 className="mb-1 overflow-hidden break-words font-sans text-base font-bold leading-tight text-[#18231d] line-clamp-2 sm:text-lg">
+                      <h2 className="producer-card-name mb-1 overflow-hidden break-words font-sans text-base font-bold leading-tight text-[#18231d] line-clamp-2 sm:text-lg">
                         {prod.name}
                       </h2>
                       <a
-                        href={directWhatsApp}
+                        href={directWhatsApp || undefined}
+                        aria-disabled={!directWhatsApp}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(event) => event.stopPropagation()}
                         className="mb-2 flex items-center gap-1 text-[11px] font-medium text-[#3f7449] hover:underline"
                       >
                         <Phone size={12} className="shrink-0" />
-                        <span>{prod.phone}</span>
+                        <span className="min-w-0 break-all">{prod.phone}</span>
                       </a>
 
                       {prod.bio && (
-                        <p className="producer-card-bio m-0 overflow-hidden text-[11px] leading-[16px] text-[#677269] line-clamp-2">
+                        <p className="producer-card-bio break-words m-0 overflow-hidden text-[11px] leading-[16px] text-[#677269] line-clamp-2">
                           {prod.bio}
                         </p>
                       )}
@@ -180,7 +181,7 @@ export const ProducersListView: React.FC<ProducersListViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectProducer(prod.id)}
-                      className="button button-primary w-full max-w-[190px] justify-center text-xs px-3.5 py-2 rounded-lg flex items-center gap-1 cursor-pointer"
+                      className="producer-store-button button button-primary w-full max-w-[190px] justify-center text-xs px-3.5 py-2 rounded-lg flex items-center gap-1 cursor-pointer"
                     >
                       <Store size={14} />
                       <span>Entrar na Loja</span>

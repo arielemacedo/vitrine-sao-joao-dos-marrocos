@@ -1,3 +1,4 @@
+import { normalizePhone } from "./validation"
 import { CartItem, Producer, ProductUnit } from "../types"
 
 export function formatUnit(unit: ProductUnit): string {
@@ -20,7 +21,7 @@ export function generateProducerWhatsAppUrl(
   clientName: string,
   items: CartItem[],
 ): string {
-  const producerItems = items.filter((item) => item.product.producerId === producer.id)
+  const producerItems = items.filter((item) => item.product.producerId === producer.id && item.product.status === "Ativo" && Number.isSafeInteger(item.quantity) && item.quantity > 0)
   if (producerItems.length === 0) return ""
 
   const total = producerItems.reduce(
@@ -31,34 +32,28 @@ export function generateProducerWhatsAppUrl(
   const itemsText = producerItems
     .map((item) => {
       const subtotal = item.product.price * item.quantity
-      return `• *${item.product.name}* (${item.product.type || item.product.category})\n  Quant.: ${item.quantity} ${formatUnit(item.product.unit)} × ${formatCurrency(item.product.price)} = *${formatCurrency(subtotal)}*`
+      return `• ${item.quantity} ${formatUnit(item.product.unit)} de ${item.product.name} — ${formatCurrency(subtotal)}`
     })
-    .join("\n\n")
+    .join("\n")
 
-  const rawPhone = cleanPhone(producer.phone)
-  // Ensure country code 55
-  const fullPhone = rawPhone.startsWith("55") ? rawPhone : `55${rawPhone}`
+  const fullPhone = normalizePhone(producer.phone)
 
-  const message = `🌿 *Pedido - Associação São João dos Marrocos* 🌿
+  if (!clientName.trim()) return ""
+  const message = `Olá, ${producer.name}! Tudo bem? Meu nome é *${clientName.trim()}*. Vi seus produtos na vitrine da associação e tenho interesse em:
 
-Olá, *${producer.name}*!
-Meu nome é *${clientName.trim()}* e montei o seguinte pedido diretamente pela Vitrine Digital da Associação:
-
-📋 *ITENS ESCOLHIDOS:*
+*Meu pedido*
 ${itemsText}
 
-───────────────────
-💰 *VALOR TOTAL DO PEDIDO: ${formatCurrency(total)}*
-───────────────────
+*Total: ${formatCurrency(total)}*
 
-Gostaria de confirmar a disponibilidade dos itens e combinar os detalhes de retirada/entrega e a forma de pagamento! 😊`
+Está disponível? Como funciona a entrega ou retirada e quais são as formas de pagamento?`
 
   return `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`
 }
 
 export function generateDirectContactWhatsAppUrl(producer: Producer): string {
-  const rawPhone = cleanPhone(producer.phone)
-  const fullPhone = rawPhone.startsWith("55") ? rawPhone : `55${rawPhone}`
+  let fullPhone: string
+  try { fullPhone = normalizePhone(producer.phone) } catch { return "" }
   const msg = `Olá, *${producer.name}*! Vim através da Vitrine da *Associação São João dos Marrocos* e gostaria de informações sobre seus produtos rurais.`
   return `https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`
 }

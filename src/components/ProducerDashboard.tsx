@@ -1,3 +1,4 @@
+import { normalizePhone } from "../utils/validation"
 import React, { useState } from "react"
 import { Producer, Product } from "../types"
 import { formatUnit, formatCurrency } from "../utils/whatsapp"
@@ -56,14 +57,30 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
   const [profileBio, setProfileBio] = useState(currentProducer.bio || "")
   const [profileSavedToast, setProfileSavedToast] = useState(false)
 
+  const [profileError, setProfileError] = useState("")
+
+  const openProfileEditor = () => {
+    setProfileName(currentProducer.name)
+    setProfilePhone(currentProducer.phone)
+    setProfileBio(currentProducer.bio || "")
+    setProfileError("")
+    setIsEditingProfile(true)
+  }
+
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault()
-    onUpdateProducer({
-      ...currentProducer,
-      name: profileName.trim(),
-      phone: profilePhone.trim(),
-      bio: profileBio.trim(),
-    })
+    try {
+      if (!profileName.trim()) throw new Error("Informe o nome do produtor.")
+      onUpdateProducer({
+        ...currentProducer,
+        name: profileName.trim(),
+        phone: normalizePhone(profilePhone).slice(2),
+        bio: profileBio.trim(),
+      })
+    } catch (error) {
+      setProfileError(error instanceof Error ? error.message : "Não foi possível salvar o perfil.")
+      return
+    }
     setIsEditingProfile(false)
     setProfileSavedToast(true)
     setTimeout(() => setProfileSavedToast(false), 3000)
@@ -107,23 +124,20 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
       {/* Producer Profile Banner (RF10) */}
       <section className="bg-gradient-to-b from-[#f8f4eb] to-[#fffdf8] border-b border-[#dfe4dc] py-8">
         <div className="shell">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
+          <div className="producer-profile-row flex items-center justify-between gap-3 sm:gap-6">
+            <div className="producer-profile-summary flex min-w-0 flex-1 items-center gap-3 text-left sm:gap-5">
               <img
                 src={currentProducer.avatar}
                 alt={currentProducer.name}
-                className="w-20 h-20 rounded-full object-cover border-4 border-white shadow-md"
+                className="h-16 w-16 shrink-0 rounded-full object-cover border-4 border-white shadow-md sm:h-20 sm:w-20"
               />
-              <div>
-                <span className="text-[11px] font-bold text-[#c96742] uppercase tracking-wider block">
-                  Associação São João dos Marrocos
-                </span>
-                <h1 className="font-serif text-2xl md:text-3xl font-bold text-[#0b2d1d]">
+              <div className="min-w-0">
+                <h1 className="break-words font-serif text-xl font-bold leading-tight text-[#0b2d1d] [overflow-wrap:anywhere] sm:text-2xl md:text-3xl">
                   {currentProducer.name}
                 </h1>
-                <p className="text-xs text-[#677269] flex items-center justify-center sm:justify-start gap-1.5 mt-1">
-                  <Phone size={13} className="text-[#3f7449]" />
-                  <span>WhatsApp cadastrado: <strong>{currentProducer.phone}</strong></span>
+                <p className="mt-1 flex items-start gap-1.5 text-xs text-[#677269]">
+                  <Phone size={13} className="mt-0.5 shrink-0 text-[#3f7449]" />
+                  <span className="min-w-0 break-words">WhatsApp: <strong>{currentProducer.phone}</strong></span>
                 </p>
               </div>
             </div>
@@ -131,11 +145,11 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => setIsEditingProfile(true)}
-                className="button button-ghost text-xs px-4 py-2.5 rounded-lg flex items-center gap-2 cursor-pointer"
+                onClick={openProfileEditor}
+                className="producer-profile-edit button button-ghost shrink-0 text-xs px-4 py-2.5 rounded-lg flex items-center gap-2 cursor-pointer"
               >
                 <Edit3 size={15} />
-                <span>Editar Meu Perfil / WhatsApp</span>
+                <span>Editar perfil</span>
               </button>
 
 
@@ -153,17 +167,17 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
 
       {/* Metrics Strip */}
       <section className="bg-white border-b border-[#dfe4dc] py-4">
-        <div className="shell grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-[#f8f4eb] p-4 rounded-xl border border-[#dfe4dc] flex items-center justify-between">
+        <div className="producer-metrics shell grid grid-cols-3 gap-2 sm:gap-4">
+          <div className="bg-[#eaf2fa] p-4 rounded-xl border border-[#cadced] flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#677269] block">
-                Total de Produtos
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#3e6488] block">
+                Total de produtos
               </span>
-              <strong className="text-2xl font-serif text-[#18231d]">
+              <strong className="text-2xl font-serif text-[#294e73]">
                 {myProducts.length}
               </strong>
             </div>
-            <div className="w-10 h-10 rounded-full bg-white text-[#173f2a] flex items-center justify-center shadow-xs">
+            <div className="w-10 h-10 rounded-full bg-white text-[#477ba8] flex items-center justify-center shadow-xs">
               <ShoppingBag size={20} />
             </div>
           </div>
@@ -171,7 +185,7 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
           <div className="bg-emerald-50/60 p-4 rounded-xl border border-emerald-200 flex items-center justify-between">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 block">
-                Produtos Ativos (Na Vitrine)
+                Ativos
               </span>
               <strong className="text-2xl font-serif text-emerald-900">
                 {activeCount}
@@ -182,16 +196,16 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
             </div>
           </div>
 
-          <div className="bg-amber-50/60 p-4 rounded-xl border border-amber-200 flex items-center justify-between">
+          <div className="bg-[#fbe9e8] p-4 rounded-xl border border-[#efc7c4] flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 block">
-                Produtos Inativos (Ocultos)
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#a23e38] block">
+                Inativos
               </span>
-              <strong className="text-2xl font-serif text-amber-900">
+              <strong className="text-2xl font-serif text-[#862f2b]">
                 {inactiveCount}
               </strong>
             </div>
-            <div className="w-10 h-10 rounded-full bg-white text-amber-600 flex items-center justify-center shadow-xs">
+            <div className="w-10 h-10 rounded-full bg-white text-[#c45149] flex items-center justify-center shadow-xs">
               <XCircle size={20} />
             </div>
           </div>
@@ -386,6 +400,7 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
             </div>
 
             <form onSubmit={handleSaveProfile} className="p-6 space-y-4">
+              {profileError && <p role="alert" className="text-sm text-red-600">{profileError}</p>}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-[#18231d] mb-1.5">
                   Nome do Produtor
