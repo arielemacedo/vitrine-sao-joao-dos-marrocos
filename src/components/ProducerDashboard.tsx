@@ -1,6 +1,6 @@
 import React, { useState } from "react"
 import { Producer, Product } from "../types"
-import { formatCurrency } from "../utils/whatsapp"
+import { formatUnit, formatCurrency } from "../utils/whatsapp"
 import {
   Plus,
   Edit3,
@@ -138,14 +138,7 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
                 <span>Editar Meu Perfil / WhatsApp</span>
               </button>
 
-              <button
-                type="button"
-                onClick={onOpenCreateProduct}
-                className="button button-primary text-xs px-5 py-2.5 rounded-lg flex items-center gap-2 cursor-pointer shadow-md"
-              >
-                <Plus size={16} />
-                <span>+ Novo Produto</span>
-              </button>
+
             </div>
           </div>
 
@@ -250,13 +243,13 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
           <div className="bg-white rounded-2xl border border-[#dfe4dc] shadow-xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-[#f8f4eb] text-[#677269] text-[11px] font-bold uppercase tracking-wider border-b border-[#dfe4dc]">
+                <thead className="bg-[#f8f4eb] text-[#677269] text-xs font-bold uppercase tracking-wider border-b border-[#dfe4dc]">
                   <tr>
-                    <th className="py-3 px-4">Produto</th>
-                    <th className="py-3 px-4">Tipo / Categoria</th>
-                    <th className="py-3 px-4">Preço / Unidade</th>
-                    <th className="py-3 px-4">Situação (Vitrine)</th>
-                    <th className="py-3 px-4 text-right">Ações</th>
+                    <th className="py-4 px-4">Produto</th>
+                    <th className="py-4 px-4">Tipo / Categoria</th>
+                    <th className="py-4 px-4">Preço / Unidade</th>
+                    <th className="py-4 px-4">Situação (Vitrine)</th>
+                    <th className="py-4 px-4 text-right">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#dfe4dc]/60">
@@ -270,52 +263,47 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
                         }`}
                       >
                         {/* Imagem + Nome */}
-                        <td className="py-3 px-4">
+                        <td className="py-4 px-4">
                           <div className="flex items-center gap-3">
                             <img
                               src={product.image}
                               alt={product.name}
-                              className="w-12 h-12 rounded-lg object-cover border border-[#dfe4dc] shrink-0"
+                              className="w-14 h-14 rounded-lg object-cover border border-[#dfe4dc] shrink-0"
                             />
                             <div>
-                              <strong className="text-sm font-semibold text-[#18231d] block">
+                              <strong className="text-[15px] font-semibold text-[#18231d] block">
                                 {product.name}
                               </strong>
-                              {product.tag && (
-                                <span className="inline-block bg-[#dfe9dc] text-[#173f2a] text-[10px] font-bold px-1.5 py-0.5 rounded">
-                                  {product.tag}
-                                </span>
-                              )}
                             </div>
                           </div>
                         </td>
 
                         {/* Tipo / Categoria */}
-                        <td className="py-3 px-4">
-                          <span className="text-xs font-semibold text-[#18231d] block">
+                        <td className="py-4 px-4">
+                          <span className="text-[15px] font-semibold text-[#18231d] block">
                             {product.type}
                           </span>
-                          <span className="text-[11px] text-[#677269]">
+                          <span className="text-xs text-[#677269]">
                             {product.category}
                           </span>
                         </td>
 
                         {/* Preço / Unidade */}
-                        <td className="py-3 px-4">
-                          <strong className="text-sm font-serif font-bold text-[#173f2a] block">
+                        <td className="py-4 px-4">
+                          <strong className="text-base font-serif font-bold text-[#173f2a] block">
                             {formatCurrency(product.price)}
                           </strong>
-                          <span className="text-[11px] text-[#677269]">
-                            por {product.unit}
+                          <span className="text-xs text-[#677269]">
+                            Por {formatUnit(product.unit)}
                           </span>
                         </td>
 
                         {/* Toggle Situação (RF12) */}
-                        <td className="py-3 px-4">
+                        <td className="py-4 px-4">
                           <button
                             type="button"
                             onClick={() => onToggleStatus(product.id)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-bold transition-all cursor-pointer ${
                               isActive
                                 ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
                                 : "bg-gray-200 text-gray-700 hover:bg-gray-300"
@@ -327,20 +315,20 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
                                 isActive ? "bg-emerald-600" : "bg-gray-500"
                               }`}
                             />
-                            <span>{isActive ? "Ativo (Visível)" : "Inativo (Oculto)"}</span>
+                            <span>{isActive ? "Ativo" : "Inativo"}</span>
                           </button>
                         </td>
 
                         {/* Ações (RF11) */}
-                        <td className="py-3 px-4 text-right">
+                        <td className="py-4 px-4 text-right">
                           <div className="inline-flex items-center gap-2">
                             <button
                               type="button"
                               onClick={() => onOpenEditProduct(product)}
-                              className="p-1.5 rounded-md border border-[#dfe4dc] text-[#173f2a] hover:bg-[#f0f5ed] transition-colors"
+                              className="p-2 rounded-md border border-[#dfe4dc] text-[#173f2a] hover:bg-[#f0f5ed] transition-colors"
                               title="Editar dados do produto"
                             >
-                              <Edit3 size={15} />
+                              <Edit3 size={17} />
                             </button>
 
                             <button
@@ -354,10 +342,10 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
                                   onDeleteProduct(product.id)
                                 }
                               }}
-                              className="p-1.5 rounded-md border border-red-200 text-red-600 hover:bg-red-50 transition-colors"
+                              className="p-2 rounded-md border border-red-200 text-red-600 hover:bg-red-50 transition-colors"
                               title="Excluir produto"
                             >
-                              <Trash2 size={15} />
+                              <Trash2 size={17} />
                             </button>
                           </div>
                         </td>

@@ -360,16 +360,17 @@ export default function App() {
   }
 
   const handleSaveProduct = (product: Product) => {
-    setProducts((list) => {
-      const exists = list.some((p) => p.id === product.id)
-      if (exists) {
-        showToast(`Produto "${product.name}" atualizado!`)
-        return list.map((p) => (p.id === product.id ? product : p))
-      } else {
-        showToast(`Novo produto "${product.name}" cadastrado!`)
-        return [product, ...list]
-      }
-    })
+    const exists = products.some(item => item.id === product.id)
+    const nextProducts = exists
+      ? products.map(item => item.id === product.id ? product : item)
+      : [product, ...products]
+    try {
+      localStorage.setItem("marrocos_products", JSON.stringify(nextProducts))
+    } catch {
+      throw new Error("O armazenamento do navegador está cheio. Escolha uma foto menor ou remova produtos que não usa.")
+    }
+    setProducts(nextProducts)
+    showToast(exists ? `Produto "${product.name}" atualizado!` : `Novo produto "${product.name}" cadastrado!`)
     setProductModalOpen(false)
     setEditingProduct(null)
   }
@@ -818,7 +819,7 @@ export default function App() {
       />
 
       {/* Tela 06 - Cadastro / Edição de Produto */}
-      {authenticatedProducer && (
+      {authenticatedProducer && productModalOpen && (
         <ProductFormModal
           isOpen={productModalOpen}
           onClose={() => {

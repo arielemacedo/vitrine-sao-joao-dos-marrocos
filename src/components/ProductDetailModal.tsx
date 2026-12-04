@@ -4,7 +4,7 @@ import { X, Plus, Minus, ShoppingBag, User } from "lucide-react"
 
 import { Product, Producer } from "../types"
 
-import { formatCurrency } from "../utils/whatsapp"
+import { formatUnit, formatCurrency } from "../utils/whatsapp"
 
 const FALLBACK_DETAIL_IMAGE =
   "https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?auto=format&fit=crop&w=800&q=80"
@@ -114,7 +114,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           <p className="product-detail-category">{product.type}</p>
           <h2 id="product-detail-title">{product.name}</h2>
           <p className="product-detail-price">
-            <strong>{formatCurrency(product.price)}</strong> / {product.unit}
+            <strong>{formatCurrency(product.price)}</strong> / {formatUnit(product.unit)}
           </p>
           {product.description ? (
             <p className="product-detail-description">{product.description}</p>

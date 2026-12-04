@@ -1,6 +1,6 @@
 import React from "react"
 import { Product, Producer } from "../types"
-import { formatCurrency } from "../utils/whatsapp"
+import { formatUnit, formatCurrency } from "../utils/whatsapp"
 import { Plus, Minus, Trash2, UserRound } from "lucide-react"
 
 const FALLBACK_PRODUCT_IMAGE =
@@ -106,7 +106,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               {formatCurrency(product.price)}
             </strong>
             <span className="text-xs text-[#677269]">
-              / {product.unit === "KG" ? "kg" : "un."}
+              / {formatUnit(product.unit)}
             </span>
           </div>
 

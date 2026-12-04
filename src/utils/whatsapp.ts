@@ -1,4 +1,8 @@
-import { CartItem, Producer } from "../types"
+import { CartItem, Producer, ProductUnit } from "../types"
+
+export function formatUnit(unit: ProductUnit): string {
+  return unit === "KG" ? "kg" : "un."
+}
 
 export function formatCurrency(value: number): string {
   return value.toLocaleString("pt-BR", {
@@ -27,7 +31,7 @@ export function generateProducerWhatsAppUrl(
   const itemsText = producerItems
     .map((item) => {
       const subtotal = item.product.price * item.quantity
-      return `• *${item.product.name}* (${item.product.type || item.product.category})\n  Quant.: ${item.quantity} ${item.product.unit} × ${formatCurrency(item.product.price)} = *${formatCurrency(subtotal)}*`
+      return `• *${item.product.name}* (${item.product.type || item.product.category})\n  Quant.: ${item.quantity} ${formatUnit(item.product.unit)} × ${formatCurrency(item.product.price)} = *${formatCurrency(subtotal)}*`
     })
     .join("\n\n")
 

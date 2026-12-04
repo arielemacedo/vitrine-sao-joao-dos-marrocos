@@ -36,7 +36,6 @@ export interface Product {
   image: string
   imageAttribution?: ProductImageAttribution
   status: ProductStatus
-  tag?: string
 }
 
 export interface CartItem {

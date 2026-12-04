@@ -1,6 +1,6 @@
 import React, { useState } from "react"
 import { Product, Producer, CartItem } from "../types"
-import { formatCurrency, generateProducerWhatsAppUrl } from "../utils/whatsapp"
+import { formatUnit, formatCurrency, generateProducerWhatsAppUrl } from "../utils/whatsapp"
 import {
   X,
   Plus,
@@ -312,7 +312,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                                 {product.name}
                               </h4>
                               <p className="text-[10px] text-[#677269]">
-                                {formatCurrency(product.price)}/{product.unit} •{" "}
+                                {formatCurrency(product.price)}/{formatUnit(product.unit)} •{" "}
                                 <span className="font-semibold text-[#3f7449]">
                                   {product.type}
                                 </span>

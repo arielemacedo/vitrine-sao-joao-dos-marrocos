@@ -1,3 +1,4 @@
+import { formatUnit } from "../utils/whatsapp"
 import React, { useState } from "react"
 import {
   Product,
@@ -6,17 +7,8 @@ import {
   ProductUnit,
   ProductStatus,
 } from "../types"
-import { PRESET_IMAGES } from "../data/mockData"
-import { formatCurrency } from "../utils/whatsapp"
-import {
-  X,
-  Check,
-  Image as ImageIcon,
-  Sparkles,
-  Tag,
-  DollarSign,
-  Info,
-} from "lucide-react"
+import { readProductImage } from "../utils/productImage"
+import { X, Check, Image as ImageIcon, Upload } from "lucide-react"
 
 interface ProductFormModalProps {
   isOpen: boolean
@@ -35,8 +27,6 @@ const CATEGORIES: ProductCategory[] = [
   "Cereais",
 ]
 
-const UNITS: ProductUnit[] = ["KG", "UN"]
-
 export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   isOpen,
   onClose,
@@ -44,8 +34,6 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   editingProduct,
   onSaveProduct,
 }) => {
-  if (!isOpen) return null
-
   const isEditing = Boolean(editingProduct)
 
   // Form states based on RN02
@@ -62,7 +50,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     editingProduct?.description || "",
   )
   const [image, setImage] = useState(
-    editingProduct?.image || PRESET_IMAGES[0].url,
+    editingProduct?.image || "",
   )
   const [imageAttribution, setImageAttribution] =
     useState<ProductImageAttribution | undefined>(
@@ -71,8 +59,28 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [status, setStatus] = useState<ProductStatus>(
     editingProduct?.status || "Ativo",
   )
-  const [tag, setTag] = useState(editingProduct?.tag || "")
   const [errors, setErrors] = useState<Record<string, string>>({})
+
+  const [imageLoading, setImageLoading] = useState(false)
+
+  if (!isOpen) return null
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+    if (!file) return
+    setImageLoading(true)
+    setErrors(current => ({ ...current, image: "" }))
+    try {
+      const uploadedImage = await readProductImage(file)
+      setImage(uploadedImage)
+      setImageAttribution(undefined)
+    } catch (error) {
+      setErrors(current => ({ ...current, image: error instanceof Error ? error.message : "Não foi possível carregar a foto." }))
+    } finally {
+      setImageLoading(false)
+    }
+  }
 
   const validate = () => {
     const errs: Record<string, string> = {}
@@ -81,7 +89,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       errs.type =
         "Tipo do produto é obrigatório (ex: Banana Prata, Couve Manteiga)."
     if (!category) errs.category = "Categoria é obrigatória."
-    if (!unit) errs.unit = "Unidade de medida é obrigatória (KG ou UN)."
+    if (!unit) errs.unit = "Unidade de medida é obrigatória (kg ou un.)."
     if (!image.trim()) errs.image = "Foto é obrigatória."
 
     const numericPrice = parseFloat(priceStr.replace(",", "."))
@@ -95,7 +103,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!validate()) return
+    if (imageLoading || !validate()) return
 
     const numericPrice = parseFloat(priceStr.replace(",", "."))
 
@@ -110,12 +118,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       description: description.trim() || undefined,
       image: image.trim(),
       imageAttribution,
-      status, // RN02: Padrão Ativo na criação
-      tag: tag.trim() || undefined,
+      status: isEditing ? status : "Ativo",
     }
 
-    onSaveProduct(productData)
-    onClose()
+    try {
+      onSaveProduct(productData)
+      onClose()
+    } catch (error) {
+      setErrors(current => ({ ...current, save: error instanceof Error ? error.message : "Não foi possível salvar o produto." }))
+    }
   }
 
   return (
@@ -131,16 +142,14 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         {/* Modal Header */}
         <div className="bg-[#173f2a] text-white px-6 py-4 flex items-center justify-between shrink-0">
           <div>
-            <span className="text-[11px] font-bold text-[#adc8a9] uppercase tracking-wider block">
-              {isEditing ? "Gestão de Produtos" : "Novo Cadastro"}
-            </span>
             <h2 className="font-serif text-2xl font-bold text-white">
-              {isEditing ? "Editar Produto" : "Cadastrar Novo Produto Rural"}
+              {isEditing ? "Editar produto" : "Cadastrar produto"}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label="Fechar cadastro de produto"
             className="text-white/80 hover:text-white hover:bg-white/10 w-9 h-9 rounded-full flex items-center justify-center transition-colors"
           >
             <X size={20} />
@@ -149,88 +158,41 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
         {/* Modal Body with Scroll */}
         <div className="p-6 overflow-y-auto flex-1">
-          <form id="product-form" onSubmit={handleSubmit} className="space-y-6">
-            {/* Foto (Obrigatória - RN02) */}
+          <form id="product-form" onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#18231d] mb-1.5">
-                Foto do Produto{" "}
-                <span className="text-red-500">* (Obrigatória)</span>
+              <label htmlFor="product-photo" className="block text-sm font-semibold text-[#18231d] mb-2">
+                Foto do produto <span className="text-red-500">*</span>
               </label>
-              <div className="flex flex-col sm:flex-row gap-4 items-start">
-                <div className="relative w-32 h-32 rounded-xl overflow-hidden border-2 border-[#dfe4dc] bg-[#f0f5ed] shrink-0">
+              <div className="flex items-center gap-4 rounded-xl border border-[#dfe4dc] bg-white p-3">
+                <div className="h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-[#f0f5ed]">
                   {image ? (
-                    <img
-                      src={image}
-                      alt="Preview"
-                      className="w-full h-full object-cover"
-                      onError={() =>
-                        setErrors((e) => ({
-                          ...e,
-                          image: "URL da foto inválida.",
-                        }))
-                      }
-                    />
+                    <img src={image} alt="Prévia da foto do produto" className="h-full w-full object-cover" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-[#677269]">
-                      <ImageIcon size={32} />
+                    <div className="flex h-full items-center justify-center text-[#677269]">
+                      <ImageIcon size={28} aria-hidden="true" />
                     </div>
                   )}
                 </div>
-
-                <div className="flex-1 w-full space-y-2">
-                  <input
-                    type="url"
-                    placeholder="URL direta da imagem (ex: https://...)"
-                    value={image}
-                    onChange={(e) => {
-                      setImage(e.target.value)
-                      setImageAttribution(undefined)
-                      if (errors.image) setErrors((e) => ({ ...e, image: "" }))
-                    }}
-                    className={`w-full px-3.5 py-2.5 rounded-lg border text-sm text-[#18231d] ${
-                      errors.image
-                        ? "border-red-400 bg-red-50"
-                        : "border-[#dfe4dc] bg-white"
-                    } focus:outline-none focus:ring-2 focus:ring-[#3f7449]`}
-                  />
-                  {errors.image && (
-                    <p className="text-xs text-red-600">{errors.image}</p>
-                  )}
-
-                  {/* Preset quick image picker */}
-                  <div>
-                    <span className="text-[11px] font-semibold text-[#677269] block mb-1">
-                      Ou escolha uma foto de referência rural:
-                    </span>
-                    <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-1 bg-[#f8f4eb] rounded-lg border border-[#dfe4dc]">
-                      {PRESET_IMAGES.map((preset) => (
-                        <button
-                          key={preset.label}
-                          type="button"
-                          onClick={() => {
-                            setImage(preset.url)
-                            setImageAttribution(preset.attribution)
-                            setErrors((e) => ({ ...e, image: "" }))
-                          }}
-                          className={`text-[11px] px-2.5 py-1 rounded-md border transition-all ${
-                            image === preset.url
-                              ? "bg-[#173f2a] text-white border-[#173f2a] font-bold"
-                              : "bg-white text-[#18231d] border-[#dfe4dc] hover:border-[#3f7449]"
-                          }`}
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                <div className="min-w-0 flex-1">
+                  <label className={`inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#dfe4dc] px-3 py-2 text-sm font-semibold text-[#173f2a] hover:bg-[#f0f5ed] focus-within:outline-2 focus-within:outline-[#3f7449] ${imageLoading ? "opacity-60" : "cursor-pointer"}`}>
+                    <Upload size={16} aria-hidden="true" />
+                    {imageLoading ? "Preparando foto…" : image ? "Trocar foto" : "Escolher foto"}
+                    <input id="product-photo" type="file" accept="image/jpeg,image/png,image/webp"
+                      disabled={imageLoading} onChange={handleImageUpload}
+                      aria-describedby="product-photo-help product-photo-error" aria-invalid={Boolean(errors.image)}
+                      className="sr-only" />
+                  </label>
+                  <p id="product-photo-help" className="mt-2 text-xs text-[#677269]">JPG, PNG ou WebP, até 10 MB.</p>
+                  <p role="status" className="sr-only">{imageLoading ? "Preparando foto" : image ? "Foto pronta" : "Nenhuma foto selecionada"}</p>
                 </div>
               </div>
+              <p id="product-photo-error" role="alert" className="mt-1 text-xs text-red-600">{errors.image}</p>
             </div>
 
             {/* Nome do Produto & Tipo do Produto (RN02) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#18231d] mb-1.5">
+                <label className="block text-sm font-semibold text-[#18231d] mb-1.5">
                   Nome do Produto <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -253,7 +215,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#18231d] mb-1.5">
+                <label className="block text-sm font-semibold text-[#18231d] mb-1.5">
                   Tipo do Produto <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -279,8 +241,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             {/* Categoria, Unidade & Preço (RN02) */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#18231d] mb-1.5">
-                  Categoria / Filtro <span className="text-red-500">*</span>
+                <label className="block text-sm font-semibold text-[#18231d] mb-1.5">
+                  Categoria <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={category}
@@ -298,7 +260,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#18231d] mb-1.5">
+                <label className="block text-sm font-semibold text-[#18231d] mb-1.5">
                   Unidade de Medida <span className="text-red-500">*</span>
                 </label>
                 <select
@@ -306,14 +268,14 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                   onChange={(e) => setUnit(e.target.value as ProductUnit)}
                   className="w-full px-3.5 py-2.5 rounded-lg border border-[#dfe4dc] bg-white text-sm text-[#18231d] focus:outline-none focus:ring-2 focus:ring-[#3f7449]"
                 >
-                  <option value="KG">KG (Quilograma)</option>
-                  <option value="UN">UN (Unidade / Maço / Pote)</option>
+                  <option value="KG">kg (quilograma)</option>
+                  <option value="UN">un. (unidade / maço / pote)</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#18231d] mb-1.5">
-                  Preço por {unit} (R$) <span className="text-red-500">*</span>
+                <label className="block text-sm font-semibold text-[#18231d] mb-1.5">
+                  Preço por {formatUnit(unit)} (R$) <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[#677269]">
@@ -342,10 +304,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               </div>
             </div>
 
-            {/* Descrição (Opcional - RN02) & Selo/Tag */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="md:col-span-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#18231d] mb-1.5">
+            <div>
+                <label className="block text-sm font-semibold text-[#18231d] mb-1.5">
                   Descrição do Produto{" "}
                   <span className="text-[#677269] font-normal">(Opcional)</span>
                 </label>
@@ -356,33 +316,21 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                   onChange={(e) => setDescription(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-lg border border-[#dfe4dc] bg-white text-sm text-[#18231d] placeholder-[#a0aba2] focus:outline-none focus:ring-2 focus:ring-[#3f7449]"
                 />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#18231d] mb-1.5">
-                  Destaque / Selo{" "}
-                  <span className="text-[#677269] font-normal">(Opcional)</span>
-                </label>
-                <input
-                  type="text"
-                  placeholder="ex: Orgânico, Safra Nova..."
-                  value={tag}
-                  onChange={(e) => setTag(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-lg border border-[#dfe4dc] bg-white text-sm text-[#18231d] placeholder-[#a0aba2] focus:outline-none focus:ring-2 focus:ring-[#3f7449]"
-                />
-              </div>
             </div>
 
-            {/* Situação (RN01, RN02, RF12) */}
-            <div className="p-4 rounded-xl bg-[#f8f4eb] border border-[#dfe4dc] flex items-center justify-between">
+            {errors.save && <p role="alert" className="text-sm text-red-600">{errors.save}</p>}
+
+            {/* Situação disponível apenas na edição */}
+            {isEditing && (
+            <div className="p-3 rounded-xl bg-[#f8f4eb] border border-[#dfe4dc] flex flex-wrap gap-3 items-center justify-between">
               <div>
                 <strong className="text-sm font-semibold text-[#18231d] block">
-                  Situação do Produto na Vitrine
+                  Visibilidade na vitrine
                 </strong>
                 <p className="text-xs text-[#677269]">
                   {status === "Ativo"
-                    ? "✓ O produto está ATIVO e visível para todos os clientes na vitrine pública."
-                    : "✕ O produto está INATIVO e oculto da vitrine pública."}
+                    ? "Visível para os clientes."
+                    : "Oculto para os clientes."}
                 </p>
               </div>
 
@@ -411,6 +359,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </button>
               </div>
             </div>
+            )}
           </form>
         </div>
 
@@ -426,7 +375,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           <button
             type="submit"
             form="product-form"
-            className="button button-primary text-sm px-6 py-2.5 rounded-lg flex items-center gap-2 cursor-pointer"
+            disabled={imageLoading}
+            className="button button-primary disabled:opacity-50 disabled:cursor-wait text-sm px-6 py-2.5 rounded-lg flex items-center gap-2 cursor-pointer"
           >
             <Check size={16} />
             <span>{isEditing ? "Salvar Alterações" : "Cadastrar Produto"}</span>
