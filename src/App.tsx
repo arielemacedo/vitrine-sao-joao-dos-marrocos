@@ -1,9 +1,9 @@
+import associationLogo from "./assets/logo-associacao.png"
 import { normalizePhone } from "./utils/validation"
 import { removeUnavailableItems } from "./utils/cart"
 import React, { useState, useEffect, useMemo } from "react"
 import { Producer, Product, ProductCategory, ProductStatus } from "./types"
 import { INITIAL_PRODUCERS, INITIAL_PRODUCTS } from "./data/mockData"
-import associationLogo from "./assets/logo-associacao.png"
 import { Header } from "./components/Header"
 import { ProductCard } from "./components/ProductCard"
 import { ProductDetailModal } from "./components/ProductDetailModal"
@@ -20,6 +20,7 @@ import {
   Check,
   SlidersHorizontal,
   ChevronDown,
+  Store,
 } from "lucide-react"
 
 const CATEGORIES: ("Todos" | ProductCategory)[] = [
@@ -508,29 +509,25 @@ export default function App() {
         <main>
           {/* Vitrine de Produtos */}
           <section className="section home-products shell" id="produtos">
-            <div className="compact-banner">
+            <div className="compact-banner home-showcase-banner">
               <div className="compact-banner-inner">
                 <div className="compact-banner-content">
-                  <span className="compact-banner-tag">
-                    <img
-                      src={associationLogo}
-                      alt=""
-                      className="h-5 w-5 rounded-full bg-white object-contain p-0.5"
-                    />
-                    Associação São João dos Marrocos
-                  </span>
+                  <div className="home-banner-brand-space" aria-hidden="true" />
                   <h1>Sabores da nossa terra</h1>
                   <p>
                     Conheça os produtos da agricultura familiar e compre direto
                     dos produtores da associação.
                   </p>
                 </div>
+                <button type="button" className="producer-back-button" onClick={handleNavigateProducers}>
+                  <Store size={16} aria-hidden="true" /> Ver produtores
+                </button>
               </div>
               <div className="compact-banner-bg" aria-hidden="true" />
             </div>
             <div className="section-heading flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-4 sm:mb-6">
               <div>
-                <h2>Nossos Produtos</h2>
+                <h2 style={{ fontSize: "clamp(24px, 3vw, 30px)" }}>Nossos Produtos</h2>
               </div>
             </div>
 
@@ -738,44 +735,28 @@ export default function App() {
         </main>
       )}
 
-      {/* Footer Compacto */}
-      <footer className="bg-[#f8f4eb] border-t border-[#dfe4dc] py-8 mt-12">
-        <div className="shell flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-          <div>
-            <strong className="font-serif text-base text-[#0b2d1d] block">
-              Associação São João dos Marrocos
-            </strong>
-            <p className="text-xs text-[#677269] mt-0.5">
-              Agricultura familiar e conexão direta entre consumidor e produtor
-              rural.
-            </p>
+      <footer className="site-footer">
+        <div className="shell site-footer-row">
+          <div className="site-footer-identity">
+            <img src={associationLogo} alt="" />
+            <span>Associação de Produtores São João dos Marrocos</span>
           </div>
-
-          <div className="flex items-center gap-4 text-xs font-semibold text-[#173f2a]">
-            <button
-              type="button"
-              onClick={handleNavigateHome}
-              className="hover:underline cursor-pointer"
-            >
-              Vitrine
+          <nav className="site-footer-links" aria-label="Navegação do rodapé">
+            <button type="button" onClick={handleNavigateHome}>Produtos</button>
+            <button type="button" onClick={handleNavigateProducers}>Produtores</button>
+            <button type="button" onClick={() => authenticatedProducer ? setCurrentView("dashboard") : setLoginModalOpen(true)}>
+              {authenticatedProducer ? "Meu painel" : "Área do produtor"}
             </button>
-            <span>•</span>
-            <button
-              type="button"
-              onClick={handleNavigateProducers}
-              className="hover:underline cursor-pointer"
-            >
-              Lojas dos Produtores
-            </button>
-            <span>•</span>
-            <button
-              type="button"
-              onClick={() => setLoginModalOpen(true)}
-              className="hover:underline text-[#c96742] cursor-pointer"
-            >
-              Área do Produtor
-            </button>
-          </div>
+            <a href="https://www.instagram.com/povsaojoaodosmarrocos/" target="_blank" rel="noopener noreferrer" aria-label="Instagram da associação: @povsaojoaodosmarrocos">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+              </svg>
+              Instagram
+            </a>
+          </nav>
+          <span className="site-footer-credit">Projeto de extensão · IFPI</span>
         </div>
       </footer>
 

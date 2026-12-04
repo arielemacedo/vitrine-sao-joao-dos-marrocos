@@ -286,11 +286,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             <div className="flex items-center gap-1 bg-[#f8f4eb] border border-[#dfe4dc] rounded-md p-0.5 shrink-0">
                               <button
                                 type="button"
-                                onClick={() => onUpdateQuantity(product.id, -1)}
+                                onClick={() => quantity === 1 ? onRemoveItem(product.id) : onUpdateQuantity(product.id, -1)}
                                 className="w-5 h-5 rounded flex items-center justify-center bg-white text-[#18231d] hover:bg-gray-200 transition"
-                                title="Diminuir"
+                                title={quantity === 1 ? "Remover item" : "Diminuir"}
+                                aria-label={quantity === 1 ? `Remover ${product.name}` : `Diminuir quantidade de ${product.name}`}
                               >
-                                <Minus size={11} />
+                                {quantity === 1 ? <Trash2 size={13} /> : <Minus size={11} />}
                               </button>
                               <span className="w-5 text-center text-xs font-bold">
                                 {quantity}
@@ -303,15 +304,17 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                               >
                                 <Plus size={11} />
                               </button>
-                              <button
+
+                            </div>
+                              {quantity > 1 && <button
                                 type="button"
                                 onClick={() => onRemoveItem(product.id)}
-                                className="w-5 h-5 ml-0.5 rounded flex items-center justify-center text-red-500 hover:bg-red-50 transition"
+                                className="cart-item-remove ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-red-500 hover:bg-red-50 transition"
                                 title="Remover item"
+                                aria-label={`Remover ${product.name}`}
                               >
-                                <Trash2 size={11} />
-                              </button>
-                            </div>
+                                <Trash2 size={14} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                              </button>}
                           </div>
                         ))}
                       </div>

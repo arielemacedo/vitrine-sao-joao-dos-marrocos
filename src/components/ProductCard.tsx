@@ -141,60 +141,34 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 }}
                 title="Adicionar à sacola"
               >
-                <Plus color="white" size={12} strokeWidth={2.5} />
                 <span className="text-white">Adicionar</span>
               </button>
             </div>
           ) : (
             /* Controles no estilo da Sacola (CartDrawer) */
             <div className="flex justify-center w-full">
-              <div
-                className="flex items-center w-full bg-[#f8f4eb] border border-[#dfe4dc] rounded-lg p-1 animate-in fade-in"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {/* Mobile: tudo centralizado (como está perfeito) */}
-                {/* Desktop: +/- centralizados, excluir no canto direito */}
-
-                {/* Botão Diminuir */}
-                <button
-                  type="button"
-                  onClick={() => onUpdateQuantity(product.id, -1)}
-                  className="w-7 h-7 rounded-md bg-white border border-[#dfe4dc] text-[#18231d] hover:bg-gray-200 flex items-center justify-center transition-colors font-bold cursor-pointer shrink-0"
-                  title="Diminuir"
-                >
-                  <Minus size={12} strokeWidth={2.5} />
-                </button>
-
-                {/* Contador de Quantidade */}
-                <span className="w-7 text-center text-xs sm:text-sm font-bold text-[#18231d]">
-                  {cartQuantity}
-                </span>
-
-                {/* Botão Aumentar - estilo sacola (bg branco, sem verde) */}
-                <button
-                  type="button"
-                  onClick={() => onUpdateQuantity(product.id, 1)}
-                  className="w-7 h-7 rounded-md bg-white border border-[#dfe4dc] text-[#18231d] hover:bg-gray-200 flex items-center justify-center transition-colors font-bold cursor-pointer shrink-0"
-                  title="Aumentar"
-                >
-                  <Plus size={12} strokeWidth={2.5} />
-                </button>
-
-                {/* Spacer para empurrar excluir para a direita no desktop */}
-                <div className="hidden sm:flex flex-1" />
-
-                {/* Divisor mobile */}
-                <div className="w-[1px] h-4 bg-[#dfe4dc] mx-0.5 sm:hidden" />
-
-                {/* Botão Excluir - desktop: canto direito / mobile: ao lado */}
-                <button
-                  type="button"
-                  onClick={() => onRemoveItem(product.id)}
-                  className="w-7 h-7 rounded-md text-red-500 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer shrink-0 sm:ml-auto"
-                  title="Remover da sacola"
-                >
-                  <Trash2 size={12} />
-                </button>
+              <div className="product-quantity-picker"
+                role="group" aria-label={`Quantidade de ${product.name}`}
+                onClick={event => event.stopPropagation()}>
+                <div className="product-quantity-stepper">
+                  <button type="button"
+                    onClick={() => cartQuantity === 1 ? onRemoveItem(product.id) : onUpdateQuantity(product.id, -1)}
+                    className="product-quantity-action"
+                    aria-label={cartQuantity === 1 ? `Remover ${product.name}` : `Diminuir quantidade de ${product.name}`}>
+                    {cartQuantity === 1 ? <Trash2 size={14} /> : <Minus size={12} strokeWidth={2.5} />}
+                  </button>
+                  <span className="product-quantity-count" aria-live="polite">{cartQuantity}</span>
+                  <button type="button" onClick={() => onUpdateQuantity(product.id, 1)}
+                    className="product-quantity-action"
+                    aria-label={`Aumentar quantidade de ${product.name}`}>
+                    <Plus size={12} strokeWidth={2.5} />
+                  </button>
+                </div>
+                {cartQuantity > 1 && <button type="button" onClick={() => onRemoveItem(product.id)}
+                  className="product-quantity-action product-quantity-remove"
+                  aria-label={`Remover ${product.name}`}>
+                  <Trash2 size={14} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                </button>}
               </div>
             </div>
           )}

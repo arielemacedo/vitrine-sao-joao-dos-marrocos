@@ -32,21 +32,26 @@ export function generateProducerWhatsAppUrl(
   const itemsText = producerItems
     .map((item) => {
       const subtotal = item.product.price * item.quantity
-      return `• ${item.quantity} ${formatUnit(item.product.unit)} de ${item.product.name} — ${formatCurrency(subtotal)}`
+      return `• ${item.quantity} ${formatUnit(item.product.unit)} de ${item.product.name}\n  *${formatCurrency(subtotal)}*`
     })
-    .join("\n")
+    .join("\n\n")
 
   const fullPhone = normalizePhone(producer.phone)
 
   if (!clientName.trim()) return ""
-  const message = `Olá, ${producer.name}! Tudo bem? Meu nome é *${clientName.trim()}*. Vi seus produtos na vitrine da associação e tenho interesse em:
+  const message = `Olá, ${producer.name}!
+Aqui é a *${clientName.trim()}*.
 
-*Meu pedido*
+*MEU PEDIDO*
+
 ${itemsText}
 
-*Total: ${formatCurrency(total)}*
+*TOTAL: ${formatCurrency(total)}*
 
-Está disponível? Como funciona a entrega ou retirada e quais são as formas de pagamento?`
+Faz entrega ou é retirada?
+Quais são as formas de pagamento?
+
+Agradeço!`
 
   return `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`
 }

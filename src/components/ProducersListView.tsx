@@ -1,14 +1,12 @@
 import React, { useMemo, useState } from "react"
 import { Product, Producer } from "../types"
 import { generateDirectContactWhatsAppUrl } from "../utils/whatsapp"
-import associationLogo from "../assets/logo-associacao.png"
 import {
   ArrowDownAZ,
   ArrowLeft,
   MapPin,
   Phone,
   Search,
-  Sparkles,
   Store,
 } from "lucide-react"
 
@@ -64,15 +62,7 @@ export const ProducersListView: React.FC<ProducersListViewProps> = ({
         <div className="compact-banner producers-banner mx-auto max-w-[1200px]">
           <div className="compact-banner-inner">
             <div className="compact-banner-content">
-              <span className="compact-banner-tag">
-                <img
-                  src={associationLogo}
-                  alt=""
-                  className="h-5 w-5 rounded-full bg-white object-contain p-0.5"
-                />
-                <Sparkles size={13} />
-                Associação São João dos Marrocos
-              </span>
+              <div className="home-banner-brand-space" aria-hidden="true" />
               <h1>Lojas dos Produtores Rurais</h1>
               <p>
                 Conheça quem cultiva, prepara e leva os sabores da nossa terra

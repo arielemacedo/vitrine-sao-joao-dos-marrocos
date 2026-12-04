@@ -229,3 +229,32 @@ test("telefone inválido impede abrir pedido e preserva a sacola", () => {
   assert.equal(state.cleared(), 0)
   assert.deepEqual(state.removed, [])
 })
+
+test("uma unidade mostra só uma lixeira e remove; acima de uma, diminuir preserva o item", () => {
+  const { ProductCard } = load("src/components/ProductCard.tsx")
+  let removed = 0, delta = 0
+  const props = { product, producer, cartQuantity: 1, onRemoveItem: () => removed++, onUpdateQuantity: (id, value) => delta = value, onAddToCart() {}, onSelectProducer() {}, onOpenDetail() {} }
+  let tree = render(ProductCard, props)
+  assert.equal(tree.filter(node => node.props["aria-label"] === "Remover Alface").length, 1)
+  assert.ok(!tree.some(node => node.props["aria-label"] === "Diminuir quantidade de Alface"))
+  tree.find(node => node.props["aria-label"] === "Remover Alface").props.onClick()
+  assert.equal(removed, 1)
+  tree = render(ProductCard, { ...props, cartQuantity: 2 })
+  tree.find(node => node.props["aria-label"] === "Diminuir quantidade de Alface").props.onClick()
+  assert.equal(delta, -1)
+  const state = setupCart(() => ({}))
+  const remove = state.tree.filter(node => node.props["aria-label"] === "Remover Alface")
+  assert.equal(remove.length, 1)
+  remove[0].props.onClick()
+  assert.deepEqual(state.removed, ["a"])
+})
+
+test("mensagem mantém exatamente o modelo aprovado, com negritos e valores por item", () => {
+  const url = generateProducerWhatsAppUrl({ ...producer, name: "Dona Ariele" }, "Err", [
+    { product: { ...product, name: "Tomate Cereja Doce", unit: "KG", price: 7 }, quantity: 1 },
+    { product: { ...product, id: "c", name: "Alface Crespa Hidropônica", price: 3.5 }, quantity: 1 },
+  ])
+  const actual = new URL(url).searchParams.get("text").replace(/\u00a0/g, " ")
+  const expected = "Olá, Dona Ariele!\nAqui é a *Err*.\n\n*MEU PEDIDO*\n\n• 1 kg de Tomate Cereja Doce\n  *R$ 7,00*\n\n• 1 un. de Alface Crespa Hidropônica\n  *R$ 3,50*\n\n*TOTAL: R$ 10,50*\n\nFaz entrega ou é retirada?\nQuais são as formas de pagamento?\n\nAgradeço!"
+  assert.equal(actual, expected)
+})

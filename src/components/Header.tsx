@@ -1,7 +1,7 @@
-import React, { useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { Producer } from "../types"
 import associationLogo from "../assets/logo-associacao.png"
-import { Lock, Menu, X, Store, Grid, LogOut, User } from "lucide-react"
+import { Lock, Menu, X, Store, Grid, User } from "lucide-react"
 
 interface HeaderProps {
   currentProducer: Producer | null
@@ -21,9 +21,29 @@ export const Header: React.FC<HeaderProps> = ({
   currentView,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const headerRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!mobileMenuOpen) return
+    const dismiss = (event: PointerEvent) => {
+      if (!headerRef.current?.contains(event.target as Node)) setMobileMenuOpen(false)
+    }
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setMobileMenuOpen(false) }
+    const desktop = window.matchMedia("(min-width: 768px)")
+    const closeOnDesktop = () => { if (desktop.matches) setMobileMenuOpen(false) }
+    closeOnDesktop()
+    desktop.addEventListener("change", closeOnDesktop)
+    document.addEventListener("pointerdown", dismiss)
+    document.addEventListener("keydown", escape)
+    return () => {
+      desktop.removeEventListener("change", closeOnDesktop)
+      document.removeEventListener("pointerdown", dismiss)
+      document.removeEventListener("keydown", escape)
+    }
+  }, [mobileMenuOpen])
+
 
   return (
-    <header className="header sticky top-0 z-30 bg-[#fffdf8]/95 backdrop-blur-md border-b border-[#173f2a]/10 transition-all">
+    <header ref={headerRef} style={mobileMenuOpen ? { zIndex: 60, backdropFilter: "none", WebkitBackdropFilter: "none" } : undefined} className="header sticky top-0 z-30 bg-[#fffdf8]/95 backdrop-blur-md border-b border-[#173f2a]/10 transition-all">
       <div className="shell header-inner flex items-center justify-between h-16 sm:h-20">
         {/* Brand - Logo e nome */}
         <button
@@ -61,7 +81,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <Grid size={15} />
-            <span>Vitrine</span>
+            <span>Produtos</span>
           </button>
 
           <button
@@ -74,7 +94,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <Store size={15} />
-            <span>Lojas dos Produtores</span>
+            <span>Produtores</span>
           </button>
 
           {/* Opção do Produtor no menu de navegação */}
@@ -89,7 +109,7 @@ export const Header: React.FC<HeaderProps> = ({
               }`}
             >
               <User size={15} className="text-[#3f7449]" />
-              <span>Painel ({currentProducer.name.split(" ")[0]})</span>
+              <span>Meu painel</span>
             </button>
           ) : (
             <button
@@ -98,7 +118,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="flex items-center gap-1.5 transition-colors cursor-pointer py-1.5 border-b-2 border-transparent text-[#677269] hover:text-[#173f2a]"
             >
               <Lock size={14} className="text-[#3f7449]" />
-              <span>Área do Produtor</span>
+              <span>Área do produtor</span>
             </button>
           )}
         </nav>
@@ -109,6 +129,8 @@ export const Header: React.FC<HeaderProps> = ({
           className="md:hidden w-9 h-9 flex items-center justify-center rounded-lg text-[#18231d] hover:bg-gray-100 transition"
           onClick={() => setMobileMenuOpen((open) => !open)}
           aria-label="Menu"
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-menu"
         >
           {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
@@ -116,9 +138,16 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Mobile Menu Dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-[#fffdf8] border-b border-[#dfe4dc] px-4 py-3 space-y-2 animate-in slide-in-from-top-1">
+        <>
+        <button type="button" className="mobile-menu-backdrop" aria-label="Fechar menu" onClick={() => setMobileMenuOpen(false)} />
+        <nav id="mobile-menu" aria-label="Navegação do celular" className="mobile-dropdown md:hidden bg-[#fffdf8] px-3 py-3 space-y-2">
+          <div className="mobile-menu-heading">
+            <strong>Menu</strong>
+            <button type="button" aria-label="Fechar menu" onClick={() => setMobileMenuOpen(false)}><X size={20} /></button>
+          </div>
           <button
             type="button"
+            aria-current={currentView === "showcase" ? "page" : undefined}
             onClick={() => {
               setMobileMenuOpen(false)
               onNavigateHome()
@@ -130,23 +159,24 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <Grid size={15} />
-            <span>Vitrine de Produtos</span>
+            <span>Produtos</span>
           </button>
 
           <button
             type="button"
+            aria-current={currentView === "producers-list" || currentView === "producer-page" ? "page" : undefined}
             onClick={() => {
               setMobileMenuOpen(false)
               onNavigateProducers()
             }}
             className={`w-full text-left py-2 px-3 rounded-lg text-xs font-bold flex items-center gap-2 ${
-              currentView === "producers-list"
+              currentView === "producers-list" || currentView === "producer-page"
                 ? "bg-[#173f2a] text-white"
                 : "text-[#18231d] hover:bg-gray-100"
             }`}
           >
             <Store size={15} />
-            <span>Lojas dos Produtores Rurais</span>
+            <span>Produtores</span>
           </button>
 
           <div className="pt-2 border-t border-[#dfe4dc]">
@@ -157,9 +187,10 @@ export const Header: React.FC<HeaderProps> = ({
                   setMobileMenuOpen(false)
                   onOpenDashboard()
                 }}
+                style={{ color: "#ffffff" }}
                 className="w-full button button-primary text-xs py-2 rounded-lg flex items-center justify-center gap-1.5"
               >
-                <span>Acessar Meu Painel ({currentProducer.name.split(" ")[0]})</span>
+                <span>Meu painel</span>
               </button>
             ) : (
               <button
@@ -171,11 +202,12 @@ export const Header: React.FC<HeaderProps> = ({
                 className="w-full flex items-center justify-center gap-1.5 py-2 rounded-lg border border-[#173f2a] text-[#173f2a] text-xs font-bold"
               >
                 <Lock size={13} />
-                <span>Entrar como Produtor</span>
+                <span>Área do produtor</span>
               </button>
             )}
           </div>
-        </div>
+        </nav>
+        </>
       )}
     </header>
   )
