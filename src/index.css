@@ -269,8 +269,7 @@ img { display: block; max-width: 100%; }
 .sort-control select { min-height: 38px; max-width: 190px; padding: 0 30px 0 10px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); font: inherit; font-size: 13px; }
 
 /* Product Grid */
-.product-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
-.product-grid > .product-card { flex: 0 0 calc((100% - 48px) / 4); min-width: 0; }
+.product-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .product-card { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: white; cursor: pointer; transition: transform .2s, box-shadow .2s; }
 .product-card:hover { transform: translateY(-3px); box-shadow: 0 4px 14px rgba(201, 103, 66, 0.14); }
 @media (min-width: 641px) {
@@ -360,8 +359,7 @@ img { display: block; max-width: 100%; }
 
 /* Responsive adjustments */
 @media (max-width: 1024px) {
-  .product-grid { gap: 14px; }
-  .product-grid > .product-card { flex-basis: calc((100% - 28px) / 3); }
+  .product-grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
 }
 
 @media (max-width: 860px) {
@@ -426,9 +424,9 @@ img { display: block; max-width: 100%; }
 
   /* 2 CARDS POR TELA NO CELULAR */
   .product-grid {
-    gap: 10px;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
   }
-  .product-grid > .product-card { flex-basis: calc((100% - 10px) / 2); }
   .product-detail-backdrop { padding: 12px; }
   .product-detail-modal { grid-template-columns: minmax(0, 1fr); width: min(360px, calc(100vw - 40px)); max-height: 82vh; }
   .product-detail-image { height: clamp(140px, 23vh, 190px); max-height: 23vh; }
@@ -600,12 +598,4 @@ img { display: block; max-width: 100%; }
   .product-quantity-stepper { gap: 2px; }
   .product-quantity-count { min-width: 18px; }
   .product-quantity-remove { margin-left: 3px; }
-}
-
-.producer-directory-grid { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 24px; max-width: 1200px; margin-inline: auto; padding-bottom: 48px; }
-.producer-directory-grid > .producer-directory-card { flex: 0 1 calc((100% - 72px) / 4); }
-@media (max-width: 1023px) { .producer-directory-grid > .producer-directory-card { flex-basis: calc((100% - 24px) / 2); } }
-@media (max-width: 639px) {
-  .producer-directory-grid { gap: 12px; }
-  .producer-directory-grid > .producer-directory-card { flex-basis: calc((100% - 12px) / 2); }
 }

@@ -112,14 +112,14 @@ export const ProducersListView: React.FC<ProducersListViewProps> = ({
         </div>
 
         {visibleProducers.length ? (
-          <div className="producer-directory-grid">
+          <div className="mx-auto grid max-w-[1200px] grid-cols-2 items-start gap-3 pb-12 sm:gap-6 md:grid-cols-2 lg:grid-cols-4">
             {visibleProducers.map((prod) => {
               const directWhatsApp = generateDirectContactWhatsAppUrl(prod)
 
               return (
                 <div
                   key={prod.id}
-                  className="producer-directory-card group flex min-w-0 w-full max-w-[260px] flex-col justify-between overflow-hidden rounded-xl border border-[#dfe4dc] bg-[#fffdf8] shadow-xs transition-shadow hover:shadow-md"
+                  className="producer-directory-card group mx-auto flex min-w-0 w-full max-w-[260px] flex-col justify-between overflow-hidden rounded-xl border border-[#dfe4dc] bg-[#fffdf8] shadow-xs transition-shadow hover:shadow-md"
                 >
                   <div>
                     <button
