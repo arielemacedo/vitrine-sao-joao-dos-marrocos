@@ -37,7 +37,7 @@ img { display: block; max-width: 100%; }
 .shell { width: min(1200px, calc(100% - 32px)); margin-inline: auto; }
 
 /* Header */
-.header { position: sticky; z-index: 30; top: 0; width: 100%; border-bottom: 1px solid rgba(23,63,42,.09); background: rgba(255,253,248,.96); backdrop-filter: blur(14px); }
+.header { position: sticky; z-index: 30; top: 0; width: 100%; border-bottom: 0.5px solid rgba(63,116,73,.45); background: rgba(255,253,248,.96); backdrop-filter: blur(14px); }
 .header-inner { display: flex; align-items: center; justify-content: space-between; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
 .brand-mark { display: grid; place-items: center; border-radius: 50%; background: var(--forest); color: var(--cream); shrink-0: 0; }
@@ -480,4 +480,14 @@ img { display: block; max-width: 100%; }
 
 .cart-shake {
   animation: cart-shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.producer-directory { padding-top: 8px; }
+.producer-directory > .compact-banner { margin-top: 0; }
+.producer-back-button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 14px; border: 1px solid rgba(255,255,255,.35); border-radius: 7px; background: rgba(11,45,29,.3); color: white; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.producer-back-button:hover { background: rgba(255,255,255,.14); }
+.producer-back-button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .producers-banner .compact-banner-inner { flex-wrap: wrap; gap: 12px; }
+  .producer-back-button { min-height: 36px; padding: 6px 10px; font-size: 11px; }
 }
