@@ -32,26 +32,33 @@ export function generateProducerWhatsAppUrl(
   const itemsText = producerItems
     .map((item) => {
       const subtotal = item.product.price * item.quantity
-      return `• ${item.quantity} ${formatUnit(item.product.unit)} de ${item.product.name}\n  *${formatCurrency(subtotal)}*`
+      const quantity = item.product.unit === "KG" ? `${item.quantity} kg` : `${item.quantity}x`
+      const label = `${quantity} ${item.product.name}`
+      const dots = ".".repeat(Math.max(3, 30 - label.length))
+      return `${label} ${dots} ${formatCurrency(subtotal)}`
     })
-    .join("\n\n")
+    .join("\n")
 
   const fullPhone = normalizePhone(producer.phone)
 
   if (!clientName.trim()) return ""
-  const message = `Olá, ${producer.name}!
-Aqui é a *${clientName.trim()}*.
+  const message = `Olá! Tudo bem? 😊
 
-*MEU PEDIDO*
+Gostaria de fazer um pedido:
+
+*Nome:* ${clientName.trim()}
+
+━━━━━━━━━━━━━━
+*RESUMO DO PEDIDO*
 
 ${itemsText}
 
+━━━━━━━━━━━━━━
 *TOTAL: ${formatCurrency(total)}*
 
-Faz entrega ou é retirada?
-Quais são as formas de pagamento?
+Como podemos combinar a entrega ou retirada e o pagamento?
 
-Agradeço!`
+Obrigada pela atenção! 💚`
 
   return `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`
 }

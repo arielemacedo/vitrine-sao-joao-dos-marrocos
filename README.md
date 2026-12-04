@@ -22,7 +22,7 @@ npm run build
 npm run preview
 ```
 
-O build é gerado em `dist/`. Essa pasta e `node_modules/` são ignoradas pelo Git. Para hospedar, publique o conteúdo de `dist/`. A configuração atual pressupõe hospedagem na raiz do domínio; para um subdiretório, ajuste `base` em `vite.config.ts` e os caminhos absolutos dos arquivos públicos.
+O build é gerado em `dist/`. Essa pasta e `node_modules/` são ignoradas pelo Git. Para hospedar, publique o conteúdo de `dist/`. O desenvolvimento local usa a raiz do domínio. No GitHub Pages, o workflow `.github/workflows/pages.yml` define `GITHUB_PAGES=true` para gerar os caminhos em `/EXTENSAO/`. Habilite Settings → Pages → GitHub Actions no repositório. Repositórios privados precisam de um plano compatível com Pages; a configuração não altera a privacidade do repositório.
 
 ## Funcionalidades
 

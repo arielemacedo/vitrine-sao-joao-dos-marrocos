@@ -74,7 +74,7 @@ test("pedido contém só produtos ativos do destinatário e soma o total correto
   ])
   const message = new URL(url).searchParams.get("text")
   assert.ok(url.startsWith("https://wa.me/5586994419240?"))
-  assert.ok(message.includes("*Ana*"))
+  assert.ok(message.includes("*Nome:* Ana"))
   assert.ok(message.includes("7,00"))
   assert.ok(!message.includes("Banana") && !message.includes("Couve"))
   assert.equal(generateProducerWhatsAppUrl(producer, "", [{ product, quantity: 1 }]), "")
@@ -249,12 +249,19 @@ test("uma unidade mostra só uma lixeira e remove; acima de uma, diminuir preser
   assert.deepEqual(state.removed, ["a"])
 })
 
-test("mensagem mantém exatamente o modelo aprovado, com negritos e valores por item", () => {
-  const url = generateProducerWhatsAppUrl({ ...producer, name: "Dona Ariele" }, "Err", [
-    { product: { ...product, name: "Tomate Cereja Doce", unit: "KG", price: 7 }, quantity: 1 },
-    { product: { ...product, id: "c", name: "Alface Crespa Hidropônica", price: 3.5 }, quantity: 1 },
+test("mensagem mantém o resumo pontilhado aprovado e os valores reais", () => {
+  const url = generateProducerWhatsAppUrl({ ...producer, name: "Dona Ariele" }, "Ariele", [
+    { product: { ...product, name: "Cheiro-verde", price: 2.5 }, quantity: 8 },
+    { product: { ...product, id: "c", name: "Tomate", unit: "KG", price: 7 }, quantity: 3 },
+    { product: { ...product, id: "d", name: "Couve", price: 4 }, quantity: 1 },
   ])
   const actual = new URL(url).searchParams.get("text").replace(/\u00a0/g, " ")
-  const expected = "Olá, Dona Ariele!\nAqui é a *Err*.\n\n*MEU PEDIDO*\n\n• 1 kg de Tomate Cereja Doce\n  *R$ 7,00*\n\n• 1 un. de Alface Crespa Hidropônica\n  *R$ 3,50*\n\n*TOTAL: R$ 10,50*\n\nFaz entrega ou é retirada?\nQuais são as formas de pagamento?\n\nAgradeço!"
-  assert.equal(actual, expected)
+  assert.ok(actual.startsWith("Olá! Tudo bem? 😊\n\nGostaria de fazer um pedido:"))
+  assert.ok(actual.includes("*Nome:* Ariele"))
+  assert.match(actual, /8x Cheiro-verde \.{3,} R\$ 20,00/)
+  assert.match(actual, /3 kg Tomate \.{3,} R\$ 21,00/)
+  assert.match(actual, /1x Couve \.{3,} R\$ 4,00/)
+  assert.ok(actual.includes("━━━━━━━━━━━━━━\n*RESUMO DO PEDIDO*"))
+  assert.ok(actual.includes("*TOTAL: R$ 45,00*"))
+  assert.ok(actual.endsWith("Obrigada pela atenção! 💚"))
 })
