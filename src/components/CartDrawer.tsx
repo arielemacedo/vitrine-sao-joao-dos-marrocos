@@ -1,6 +1,10 @@
+import { getAvailableCartItems } from "../utils/cart"
+import { QuantityValue } from "./QuantityValue"
+import { itemSubtotal, quantityStep } from "../utils/quantity"
 import React, { useEffect, useRef, useState } from "react"
 import { Product, Producer, CartItem } from "../types"
-import { formatUnit, formatCurrency, generateProducerWhatsAppUrl } from "../utils/whatsapp"
+import { formatUnit, formatCurrency } from "../utils/format"
+import { generateProducerWhatsAppUrl } from "../utils/whatsapp"
 import {
   X,
   Plus,
@@ -59,18 +63,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   }, [pendingRecipient, isOpen])
   const [batchSentStatus, setBatchSentStatus] = useState<string | null>(null)
 
-  // Build CartItems list
-  const cartItems: CartItem[] = Object.entries(cart)
-    .map(([productId, quantity]) => {
-      const product = products.find((p) => p.id === productId)
-      if (!product || product.status !== "Ativo" || !Number.isSafeInteger(quantity) || quantity <= 0 || !producers.some(producer => producer.id === product.producerId)) return null
-      return { product, quantity }
-    })
-    .filter((item): item is CartItem => item !== null)
+  const cartItems = React.useMemo(() => {
+    const producerIds = new Set(producers.map(producer => producer.id))
+    return getAvailableCartItems(cart, products).filter(item => producerIds.has(item.product.producerId))
+  }, [cart, products, producers])
 
-  const totalItemsCount = cartItems.reduce((acc, item) => acc + item.quantity, 0)
+  const totalItemsCount = cartItems.length
   const grandTotal = cartItems.reduce(
-    (acc, item) => acc + item.product.price * item.quantity,
+    (acc, item) => acc + itemSubtotal(item.product.price, item.quantity),
     0,
   )
 
@@ -88,7 +88,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       )
       if (itemsForProducer.length > 0) {
         const subtotal = itemsForProducer.reduce(
-          (sum, ci) => sum + ci.product.price * ci.quantity,
+          (sum, ci) => sum + itemSubtotal(ci.product.price, ci.quantity),
           0,
         )
         groups.push({
@@ -286,27 +286,27 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             <div className="flex items-center gap-1 bg-[#f8f4eb] border border-[#dfe4dc] rounded-md p-0.5 shrink-0">
                               <button
                                 type="button"
-                                onClick={() => quantity === 1 ? onRemoveItem(product.id) : onUpdateQuantity(product.id, -1)}
+                                onClick={() => quantity <= quantityStep(product.unit) ? onRemoveItem(product.id) : onUpdateQuantity(product.id, -quantityStep(product.unit))}
                                 className="w-5 h-5 rounded flex items-center justify-center bg-white text-[#18231d] hover:bg-gray-200 transition"
-                                title={quantity === 1 ? "Remover item" : "Diminuir"}
-                                aria-label={quantity === 1 ? `Remover ${product.name}` : `Diminuir quantidade de ${product.name}`}
+                                title={quantity <= quantityStep(product.unit) ? "Remover item" : "Diminuir"}
+                                aria-label={quantity <= quantityStep(product.unit) ? `Remover ${product.name}` : `Diminuir quantidade de ${product.name}`}
                               >
-                                {quantity === 1 ? <Trash2 size={13} /> : <Minus size={11} />}
+                                {quantity <= quantityStep(product.unit) ? <Trash2 size={13} /> : <Minus size={11} />}
                               </button>
-                              <span className="w-5 text-center text-xs font-bold">
-                                {quantity}
-                              </span>
+                              <QuantityValue quantity={quantity} unit={product.unit} name={product.name} className="cart-quantity-count"
+                                onCommit={value => onUpdateQuantity(product.id, value - quantity)} />
                               <button
                                 type="button"
-                                onClick={() => onUpdateQuantity(product.id, 1)}
+                                onClick={() => onUpdateQuantity(product.id, quantityStep(product.unit))}
                                 className="w-5 h-5 rounded flex items-center justify-center bg-white text-[#18231d] hover:bg-gray-200 transition"
                                 title="Aumentar"
+                                disabled={quantity + quantityStep(product.unit) > 999}
                               >
                                 <Plus size={11} />
                               </button>
 
                             </div>
-                              {quantity > 1 && <button
+                              {quantity > quantityStep(product.unit) && <button
                                 type="button"
                                 onClick={() => onRemoveItem(product.id)}
                                 className="cart-item-remove ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-red-500 hover:bg-red-50 transition"

@@ -1,9 +1,9 @@
+import { categoryForType, PRODUCT_TYPES } from "../data/productTypes"
 import { parseProductPrice } from "../utils/validation"
-import { formatUnit } from "../utils/whatsapp"
+import { formatUnit } from "../utils/format"
 import React, { useState } from "react"
 import {
   Product,
-  ProductCategory,
   ProductImageAttribution,
   ProductUnit,
   ProductStatus,
@@ -19,15 +19,6 @@ interface ProductFormModalProps {
   onSaveProduct: (product: Product) => void
 }
 
-const CATEGORIES: ProductCategory[] = [
-  "Verdura",
-  "Fruta",
-  "Doces",
-  "Hortaliças",
-  "Polpas",
-  "Cereais",
-]
-
 export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   isOpen,
   onClose,
@@ -39,10 +30,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
   // Form states based on RN02
   const [name, setName] = useState(editingProduct?.name || "")
-  const [type, setType] = useState(editingProduct?.type || "")
-  const [category, setCategory] = useState<ProductCategory>(
-    editingProduct?.category || "Hortaliças",
-  )
+  const [type, setType] = useState(categoryForType(editingProduct?.type || "") ? editingProduct!.type : "")
+  const category = categoryForType(type)
   const [priceStr, setPriceStr] = useState(
     editingProduct?.price ? String(editingProduct.price) : "",
   )
@@ -86,10 +75,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const validate = () => {
     const errs: Record<string, string> = {}
     if (!name.trim()) errs.name = "Nome do produto é obrigatório."
-    if (!type.trim())
-      errs.type =
-        "Tipo do produto é obrigatório (ex: Banana Prata, Couve Manteiga)."
-    if (!category) errs.category = "Categoria é obrigatória."
+    if (!category) errs.type = "Selecione um tipo da lista."
     if (!unit) errs.unit = "Unidade de medida é obrigatória (kg ou un.)."
     if (!image.trim()) errs.image = "Foto é obrigatória."
 
@@ -104,7 +90,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (imageLoading || !validate()) return
+    if (imageLoading || !validate() || !category) return
 
     const numericPrice = parseProductPrice(priceStr)
 
@@ -216,12 +202,13 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-[#18231d] mb-1.5">
+                <label htmlFor="product-type" className="block text-sm font-semibold text-[#18231d] mb-1.5">
                   Tipo do Produto <span className="text-red-500">*</span>
                 </label>
-                <input
-                  type="text"
-                  placeholder="ex: Couve Manteiga, Banana Prata, etc."
+                <select
+                  id="product-type"
+                  aria-invalid={Boolean(errors.type)}
+                  aria-describedby="product-type-help"
                   value={type}
                   onChange={(e) => {
                     setType(e.target.value)
@@ -232,7 +219,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                       ? "border-red-400 bg-red-50"
                       : "border-[#dfe4dc] bg-white"
                   } focus:outline-none focus:ring-2 focus:ring-[#3f7449]`}
-                />
+                >
+                  <option value="">Selecione o tipo</option>
+                  {PRODUCT_TYPES.map(value => <option key={value} value={value}>{value}</option>)}
+                </select>
+                <p id="product-type-help" className="mt-1 text-xs text-[#677269]">
+                  {editingProduct && !categoryForType(editingProduct.type)
+                    ? `Tipo anterior: ${editingProduct.type}. Escolha um tipo da lista atual para salvar.`
+                    : "A categoria é definida automaticamente pelo tipo."}
+                </p>
                 {errors.type && (
                   <p className="text-xs text-red-600 mt-1">{errors.type}</p>
                 )}
@@ -242,22 +237,11 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             {/* Categoria, Unidade & Preço (RN02) */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-sm font-semibold text-[#18231d] mb-1.5">
-                  Categoria <span className="text-red-500">*</span>
+                <label htmlFor="product-category" className="block text-sm font-semibold text-[#18231d] mb-1.5">
+                  Categoria
                 </label>
-                <select
-                  value={category}
-                  onChange={(e) =>
-                    setCategory(e.target.value as ProductCategory)
-                  }
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#dfe4dc] bg-white text-sm text-[#18231d] focus:outline-none focus:ring-2 focus:ring-[#3f7449]"
-                >
-                  {CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
+                <input id="product-category" readOnly value={category || ""} placeholder="Definida pelo tipo"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#dfe4dc] bg-[#f8f4eb] text-sm text-[#677269]" />
               </div>
 
               <div>

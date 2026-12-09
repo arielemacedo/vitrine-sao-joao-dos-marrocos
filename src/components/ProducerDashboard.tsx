@@ -1,24 +1,20 @@
 import { normalizePhone } from "../utils/validation"
 import React, { useState } from "react"
 import { Producer, Product } from "../types"
-import { formatUnit, formatCurrency } from "../utils/whatsapp"
+import { formatUnit, formatCurrency } from "../utils/format"
 import {
   Plus,
   Edit3,
   Trash2,
-  Power,
-  User,
   Phone,
   Eye,
   LogOut,
-  Sparkles,
   ShoppingBag,
   CheckCircle2,
   XCircle,
   Check,
   X,
-  ExternalLink,
-} from "lucide-react"
+  } from "lucide-react"
 
 interface ProducerDashboardProps {
   currentProducer: Producer

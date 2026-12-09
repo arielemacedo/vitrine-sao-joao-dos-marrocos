@@ -1,0 +1,156 @@
+[
+  {
+    "url": "https://images.unsplash.com/photo-1537721664796-76f77222a5d0?auto=format&fit=crop&w=500&q=80",
+    "path": "src/assets/catalogo/joao-avatar.jpg",
+    "bytes": 59770,
+    "sha256": "9e66b18e6a9551f5a4d2efb3affc87e9bde8efef58b091215a3b65f2e2aea0e8",
+    "name": "joaoAvatar"
+  },
+  {
+    "url": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=80",
+    "path": "src/assets/catalogo/joao-cover.jpg",
+    "bytes": 148339,
+    "sha256": "3aa4a8a79283ee3dfad5d8ead2484ea355788401f2426cff6a12777693c0dcf9",
+    "name": "joaoCover"
+  },
+  {
+    "url": "https://images.unsplash.com/photo-1530507629858-e4977d30e9e0?auto=format&fit=crop&w=500&q=80",
+    "path": "src/assets/catalogo/maria-avatar.jpg",
+    "bytes": 104148,
+    "sha256": "efacb8cbdc7b6e3fdeb9a3af4f4d8c5e33dd9129461286bbad35919e3ca4fe7b",
+    "name": "mariaAvatar"
+  },
+  {
+    "url": "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=80",
+    "path": "src/assets/catalogo/maria-cover.jpg",
+    "bytes": 346902,
+    "sha256": "07e2d2a8a87aedab90584f49b36d42f2f914eedddc827937a049152197e0ec89",
+    "name": "mariaCover"
+  },
+  {
+    "url": "https://images.unsplash.com/photo-1545830790-68595959c491?auto=format&fit=crop&w=500&q=80",
+    "path": "src/assets/catalogo/francisco-avatar.jpg",
+    "bytes": 79174,
+    "sha256": "80eea16f5baf0aeb5ab2efd86fca7ab9e8e101ba53bb2d59d360ceeaf8d4e13e",
+    "name": "franciscoAvatar"
+  },
+  {
+    "url": "https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=1200&q=80",
+    "path": "src/assets/catalogo/francisco-cover.jpg",
+    "bytes": 296115,
+    "sha256": "f055e70acdf41ac45097acd12c2fc0b98f3ca4773c91e7ea45bccbdd38c4c7d1",
+    "name": "franciscoCover"
+  },
+  {
+    "url": "https://images.unsplash.com/photo-1693234923854-f770fa33e587?auto=format&fit=crop&crop=faces&w=400&h=400&q=80",
+    "path": "src/assets/catalogo/rita-avatar.jpg",
+    "bytes": 54766,
+    "sha256": "eda47d0077d8f1f416cd22c22d32be168caf81b20b26e3917f47bf80370722ac",
+    "name": "ritaAvatar"
+  },
+  {
+    "url": "https://images.unsplash.com/photo-1746014929708-fcb859fd3185?auto=format&fit=crop&w=1200&q=80",
+    "path": "src/assets/catalogo/rita-cover.jpg",
+    "bytes": 169972,
+    "sha256": "1d37d76918f8b1e65b3591e89d2ada5764fb48976959cd1b2a33e46f27d85ee6",
+    "name": "ritaCover"
+  },
+  {
+    "url": "https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=800&q=80",
+    "path": "src/assets/catalogo/leafy-greens.jpg",
+    "bytes": 206485,
+    "sha256": "ac45a6800195b01776a1b6b88a578dc342ba6cec71d0df8ea1368f5d9939d4cb",
+    "name": "leafyGreens"
+  },
+  {
+    "url": "https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?auto=format&fit=crop&w=800&q=80",
+    "path": "src/assets/catalogo/lettuce.jpg",
+    "bytes": 84670,
+    "sha256": "691dd2f723009133bcb25d7fde3af402fdb58d875c43feb7b9ccf6e6523b11c7",
+    "name": "lettuce"
+  },
+  {
+    "url": "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=800&q=80",
+    "path": "src/assets/catalogo/tomato.jpg",
+    "bytes": 193426,
+    "sha256": "fef1fc609334c0912e640adaaed3c2cb9d4aaa17cbf78916eea2ff4964dc01d1",
+    "name": "tomato"
+  },
+  {
+    "url": "https://images.unsplash.com/photo-1518843875459-f738682238a6?auto=format&fit=crop&w=800&q=80",
+    "path": "src/assets/catalogo/herbs.jpg",
+    "bytes": 83627,
+    "sha256": "2d86e7a78dfd8eb44cb90386c06464916f14806c6542b3dd4866e55614558149",
+    "name": "herbs"
+  },
+  {
+    "url": "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=800&q=80",
+    "path": "src/assets/catalogo/banana.jpg",
+    "bytes": 40311,
+    "sha256": "5fcefeaa9ba031d6f125ac9702f6e4263e036a95a88f2402190435191d0f0648",
+    "name": "banana"
+  },
+  {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Cashew_Fruit_and_Nuts.jpg/500px-Cashew_Fruit_and_Nuts.jpg",
+    "path": "src/assets/catalogo/cashew.jpg",
+    "bytes": 98821,
+    "sha256": "23e584ae665b625fdd6c2d6926c87920ec6529241352bfaf4134a7b96259e983",
+    "name": "cashew"
+  },
+  {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Papaya_Ripe_Red_and_the_best_of_fruits-1_%285326118966%29.jpg/500px-Papaya_Ripe_Red_and_the_best_of_fruits-1_%285326118966%29.jpg",
+    "path": "src/assets/catalogo/papaya.jpg",
+    "bytes": 49103,
+    "sha256": "22238390dee4e37daa6808bb01dec6f0e99978e3b908f7c6d224a6d01450dec9",
+    "name": "papaya"
+  },
+  {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Dulce_de_leche_in_the_glass_jar.jpg/500px-Dulce_de_leche_in_the_glass_jar.jpg",
+    "path": "src/assets/catalogo/milk-jam.jpg",
+    "bytes": 30153,
+    "sha256": "ca180a673714386564f25dffbeb5d572c581ddb92c85d8f9db574acc4a895eb8",
+    "name": "milkJam"
+  },
+  {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Rapadura_de_Boa_Hora-PI.JPG/500px-Rapadura_de_Boa_Hora-PI.JPG",
+    "path": "src/assets/catalogo/rapadura.jpg",
+    "bytes": 35375,
+    "sha256": "f09c13f482915ed0cbf00170d5d8989bb3a2c965d65b2b89f07d474e76f8f513",
+    "name": "rapadura"
+  },
+  {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/A_honey_in_bottle.JPG/500px-A_honey_in_bottle.JPG",
+    "path": "src/assets/catalogo/honey.jpg",
+    "bytes": 97840,
+    "sha256": "b8f88789ed18d49f89cd3c3db95ec4aff3935b801c70bca13ebce8aa5d800b13",
+    "name": "honey"
+  },
+  {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Acerola_Malpighia_glabra.jpg/500px-Acerola_Malpighia_glabra.jpg",
+    "path": "src/assets/catalogo/acerola.jpg",
+    "bytes": 48332,
+    "sha256": "0971829363e4adabc5ab09d33880904fc8d857b21e3d926930212318b96cd7f3",
+    "name": "acerola"
+  },
+  {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Black-eyed-pea.jpg/500px-Black-eyed-pea.jpg",
+    "path": "src/assets/catalogo/beans.jpg",
+    "bytes": 51277,
+    "sha256": "fe31e9c630bcf7745aca00e9a9768d4f247b4d296dd9b247d53cf689f1ef530b",
+    "name": "beans"
+  },
+  {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Cassava_-dried_tuber_pieces_and_ground_flour.jpg/500px-Cassava_-dried_tuber_pieces_and_ground_flour.jpg",
+    "path": "src/assets/catalogo/cassava-flour.jpg",
+    "bytes": 74418,
+    "sha256": "25f255c72d9d57fac77be10e6ff0e24070961cdcee03cdd8f3d1f06084a740e6",
+    "name": "cassavaFlour"
+  },
+  {
+    "url": "https://images.unsplash.com/photo-1668548205385-da1bdd1a0459?auto=format&fit=crop&w=1200&q=80",
+    "path": "src/assets/catalogo/banner-background.jpg",
+    "bytes": 451828,
+    "sha256": "d6eade0e231443c32315c63913fe5af9f6e39cb35a79f1cacc9374d5e6a15da4",
+    "name": "bannerBackground"
+  }
+]

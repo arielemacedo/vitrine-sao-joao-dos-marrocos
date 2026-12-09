@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react"
 import { ShoppingBag, ArrowRight } from "lucide-react"
-import { formatCurrency } from "../utils/whatsapp"
+import { formatCurrency } from "../utils/format"
 
 interface FloatingCartButtonProps {
   cartCount: number

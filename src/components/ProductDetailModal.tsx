@@ -1,43 +1,32 @@
+import { applyImageFallback } from "../utils/imageFallback"
+import { catalogImages } from "../data/catalogImages"
+import { QuantityValue } from "./QuantityValue"
+import { quantityStep, roundQuantity } from "../utils/quantity"
 import React, { useEffect } from "react"
 
 import { X, Plus, Minus, ShoppingBag, User } from "lucide-react"
 
 import { Product, Producer } from "../types"
 
-import { formatUnit, formatCurrency } from "../utils/whatsapp"
-
-const FALLBACK_DETAIL_IMAGE =
-  "https://images.unsplash.com/photo-1622206151226-18ca2c9ab4a1?auto=format&fit=crop&w=800&q=80"
+import { formatUnit, formatCurrency } from "../utils/format"
 
 interface ProductDetailModalProps {
   product: Product | null
-
   producer: Producer | null
-
   currentQuantityInCart: number
-
   onClose: () => void
-
   onSetCartQuantity: (productId: string, quantity: number) => void
-
   onSelectProducer: (producerId: string) => void
-
   onOpenCart: () => void
 }
 
 export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   product,
-
   producer,
-
   currentQuantityInCart,
-
   onClose,
-
   onSetCartQuantity,
-
   onSelectProducer,
-
   onOpenCart,
 }) => {
   useEffect(() => {
@@ -80,35 +69,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             className="product-detail-image"
             src={product.image}
             alt={product.name}
-            onError={(event) => {
-              const image = event.currentTarget
-
-              if (image.dataset.fallbackApplied !== "true") {
-                image.dataset.fallbackApplied = "true"
-
-                image.src = FALLBACK_DETAIL_IMAGE
-              }
-            }}
+            onError={event => applyImageFallback(event.currentTarget, product.image, catalogImages.lettuce)}
           />
-          {product.imageAttribution && (
-            <div className="product-detail-image-attribution">
-              <a
-                href={product.imageAttribution.sourceUrl}
-                rel="noreferrer"
-                target="_blank"
-              >
-                Foto: {product.imageAttribution.author}
-              </a>
-              <span aria-hidden="true"> · </span>
-              <a
-                href={product.imageAttribution.licenseUrl}
-                rel="noreferrer"
-                target="_blank"
-              >
-                {product.imageAttribution.license}
-              </a>
-            </div>
-          )}
+
         </div>
         <div className="product-detail-content">
           <p className="product-detail-category">{product.type}</p>
@@ -150,17 +113,18 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 <button
                   aria-label="Diminuir quantidade"
                   onClick={() =>
-                    onSetCartQuantity(product.id, currentQuantityInCart - 1)
+                    onSetCartQuantity(product.id, roundQuantity(currentQuantityInCart - quantityStep(product.unit)))
                   }
                   type="button"
                 >
                   <Minus size={16} />
                 </button>
-                <span>{currentQuantityInCart}</span>
+                <QuantityValue quantity={currentQuantityInCart} unit={product.unit} name={product.name} onCommit={value => onSetCartQuantity(product.id, value)} />
                 <button
                   aria-label="Aumentar quantidade"
+                  disabled={currentQuantityInCart + quantityStep(product.unit) > 999}
                   onClick={() =>
-                    onSetCartQuantity(product.id, currentQuantityInCart + 1)
+                    onSetCartQuantity(product.id, roundQuantity(currentQuantityInCart + quantityStep(product.unit)))
                   }
                   type="button"
                 >

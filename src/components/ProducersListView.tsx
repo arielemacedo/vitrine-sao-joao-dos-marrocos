@@ -2,9 +2,8 @@ import React, { useMemo, useState } from "react"
 import { Product, Producer } from "../types"
 import { generateDirectContactWhatsAppUrl } from "../utils/whatsapp"
 import {
-  ArrowDownAZ,
   ArrowLeft,
-  MapPin,
+  ChevronDown,
   Phone,
   Search,
   Store,
@@ -26,6 +25,14 @@ export const ProducersListView: React.FC<ProducersListViewProps> = ({
   const [searchQuery, setSearchQuery] = useState("")
   const [sortOrder, setSortOrder] = useState("name-asc")
 
+  const activeProductCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const product of products) {
+      if (product.status === "Ativo") counts.set(product.producerId, (counts.get(product.producerId) || 0) + 1)
+    }
+    return counts
+  }, [products])
+
   const visibleProducers = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase("pt-BR")
     const matchingProducers = producers.filter((producer) => {
@@ -42,19 +49,13 @@ export const ProducersListView: React.FC<ProducersListViewProps> = ({
         return b.name.localeCompare(a.name, "pt-BR")
       }
       if (sortOrder === "products-desc") {
-        const aCount = products.filter(
-          (product) =>
-            product.producerId === a.id && product.status === "Ativo",
-        ).length
-        const bCount = products.filter(
-          (product) =>
-            product.producerId === b.id && product.status === "Ativo",
-        ).length
+        const aCount = activeProductCounts.get(a.id) || 0
+        const bCount = activeProductCounts.get(b.id) || 0
         return bCount - aCount || a.name.localeCompare(b.name, "pt-BR")
       }
       return a.name.localeCompare(b.name, "pt-BR")
     })
-  }, [producers, products, searchQuery, sortOrder])
+  }, [producers, activeProductCounts, searchQuery, sortOrder])
 
   return (
     <div className="producers-view animate-in fade-in duration-300 pb-20">
@@ -81,34 +82,28 @@ export const ProducersListView: React.FC<ProducersListViewProps> = ({
           <div className="compact-banner-bg" aria-hidden="true" />
         </div>
 
-        <div className="producer-directory-toolbar">
-          <label className="producer-search">
-            <Search size={17} aria-hidden="true" />
-            <input
-              aria-label="Buscar produtores"
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Buscar produtor..."
-              type="search"
-              value={searchQuery}
-            />
-          </label>
-          <label className="producer-select">
-            <ArrowDownAZ size={15} aria-hidden="true" />
-            <span>Ordenar</span>
-            <select
-              aria-label="Ordenar produtores"
-              onChange={(event) => setSortOrder(event.target.value)}
-              value={sortOrder}
-            >
-              <option value="name-asc">Nome (A–Z)</option>
-              <option value="name-desc">Nome (Z–A)</option>
-              <option value="products-desc">Mais produtos ativos</option>
-            </select>
-          </label>
-          <span className="producer-result-count">
-            {visibleProducers.length}{" "}
-            {visibleProducers.length === 1 ? "produtor" : "produtores"}
-          </span>
+        <div className="catalog-results-bar producer-catalog-toolbar">
+          <div className="catalog-search-group">
+            <label className="search-box">
+              <Search size={16} aria-hidden="true" />
+              <input aria-label="Buscar produtores" placeholder="Buscar produtor..." type="search"
+                value={searchQuery} onChange={event => setSearchQuery(event.target.value)} />
+            </label>
+            <span className="catalog-result-count">
+              {visibleProducers.length} {visibleProducers.length === 1 ? "produtor" : "produtores"}
+            </span>
+          </div>
+          <div className="catalog-toolbar-actions">
+            <label className="sort-control">
+              <span>Ordenar por:</span>
+              <select aria-label="Ordenar produtores" value={sortOrder} onChange={event => setSortOrder(event.target.value)}>
+                <option value="name-asc">Nome (A–Z)</option>
+                <option value="name-desc">Nome (Z–A)</option>
+                <option value="products-desc">Mais produtos ativos</option>
+              </select>
+                      <ChevronDown className="sort-chevron" size={15} aria-hidden="true" />
+            </label>
+          </div>
         </div>
 
         {visibleProducers.length ? (

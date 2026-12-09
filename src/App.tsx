@@ -1,9 +1,15 @@
+import { ordenarPorMaisRecentes } from "./utils/ordenacao"
+import { carregarSacola, chaveDaSacola, carregarNomeCliente, chaveNomeCliente, definirQuantidadeNaSacola, alterarQuantidadeNaSacola, ItensSacola } from "./utils/sacola"
+import { AssociationDashboard } from "./components/AssociationDashboard"
+import { DEMO_ADMIN } from "./data/adminDemo"
+import { categoryForType, PRODUCT_CATEGORIES } from "./data/productTypes"
+import { itemSubtotal } from "./utils/quantity"
 import associationLogo from "./assets/logo-associacao.png"
 import { normalizePhone } from "./utils/validation"
 import { removeUnavailableItems } from "./utils/cart"
-import React, { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
 import { Producer, Product, ProductCategory, ProductStatus } from "./types"
-import { INITIAL_PRODUCERS, INITIAL_PRODUCTS } from "./data/mockData"
+import { loadProducts, loadProducers } from "./data/localCatalog"
 import { Header } from "./components/Header"
 import { ProductCard } from "./components/ProductCard"
 import { ProductDetailModal } from "./components/ProductDetailModal"
@@ -23,146 +29,7 @@ import {
   Store,
 } from "lucide-react"
 
-const CATEGORIES: ("Todos" | ProductCategory)[] = [
-  "Todos",
-  "Verdura",
-  "Fruta",
-  "Doces",
-  "Hortaliças",
-  "Polpas",
-  "Cereais",
-]
-
-const LEGACY_DEFAULT_IMAGES: Record<string, string> = {
-  "p-1":
-    "https://images.unsplash.com/photo-1524179091875-bf99a9a6fa57?auto=format&fit=crop&w=800&q=80",
-  "p-4":
-    "https://images.unsplash.com/photo-1588879462716-16057ceec585?auto=format&fit=crop&w=800&q=80",
-  "p-6":
-    "https://images.unsplash.com/photo-1550258987-190a2d41a8ba?auto=format&fit=crop&w=800&q=80",
-  "p-7":
-    "https://images.unsplash.com/photo-1617112848923-cc2234396a8d?auto=format&fit=crop&w=800&q=80",
-  "p-8":
-    "https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?auto=format&fit=crop&w=800&q=80",
-  "p-9":
-    "https://images.unsplash.com/photo-1582293041079-7814c2f12063?auto=format&fit=crop&w=800&q=80",
-  "p-10":
-    "https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=800&q=80",
-  "p-11":
-    "https://images.unsplash.com/photo-1613478223719-2ab802602423?auto=format&fit=crop&w=800&q=80",
-  "p-12":
-    "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80",
-  "p-13":
-    "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=800&q=80",
-  "p-14":
-    "https://images.unsplash.com/photo-1627483262268-9c2b5b2834b5?auto=format&fit=crop&w=800&q=80",
-}
-
-const LEGACY_PRODUCER_AVATARS: Record<string, string[]> = {
-  "prod-1": [
-    "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=400&q=80",
-    "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80",
-    "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Farmer_%28202116649%29.jpeg/500px-Farmer_%28202116649%29.jpeg",
-  ],
-  "prod-2": [
-    "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80",
-    "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=400&q=80",
-    "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Agricultora_da_Baixada_Maranhense.jpg/500px-Agricultora_da_Baixada_Maranhense.jpg",
-  ],
-  "prod-3": [
-    "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
-    "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80",
-    "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Campesino_Venezolano%2C_Edo._Yaracuy.jpg/500px-Campesino_Venezolano%2C_Edo._Yaracuy.jpg",
-  ],
-}
-
-function loadProducts(): Product[] {
-  try {
-    const saved = localStorage.getItem("marrocos_products")
-    if (!saved) return INITIAL_PRODUCTS
-
-    let migrated = false
-    const products = (JSON.parse(saved) as Product[]).map((product) => {
-      const initialProduct = INITIAL_PRODUCTS.find(
-        (initial) => initial.id === product.id,
-      )
-      if (
-        initialProduct &&
-        LEGACY_DEFAULT_IMAGES[product.id] === product.image
-      ) {
-        migrated = true
-        return {
-          ...product,
-          image: initialProduct.image,
-          imageAttribution: initialProduct.imageAttribution,
-        }
-      }
-      return product
-    })
-    if (migrated) {
-      try { localStorage.setItem("marrocos_products", JSON.stringify(products)) } catch { /* Mantém os dados carregados se o armazenamento estiver cheio. */ }
-    }
-    return products
-  } catch {
-    return INITIAL_PRODUCTS
-  }
-}
-
-function loadProducers(): Producer[] {
-  try {
-    const saved = localStorage.getItem("marrocos_producers")
-    if (!saved) return INITIAL_PRODUCERS
-
-    let migrated = false
-    const producers = (JSON.parse(saved) as Producer[]).map((producer) => {
-      const legacyPhones: Record<string, string> = {
-        "prod-1": "89999123456",
-        "prod-3": "89994433221",
-      }
-      if (producer.phone === legacyPhones[producer.id]) {
-        const updatedPhone = INITIAL_PRODUCERS.find(initial => initial.id === producer.id)?.phone
-        if (updatedPhone) {
-          producer = { ...producer, phone: updatedPhone }
-          migrated = true
-        }
-      }
-      const initialProducer = INITIAL_PRODUCERS.find(
-        (initial) => initial.id === producer.id,
-      )
-      const legacyAvatars = LEGACY_PRODUCER_AVATARS[producer.id]
-      if (!initialProducer || !legacyAvatars) return producer
-
-      const avatarWasUpdated = legacyAvatars.includes(producer.avatar)
-      const avatar = avatarWasUpdated ? initialProducer.avatar : producer.avatar
-
-      if (!avatarWasUpdated) {
-        return producer
-      }
-
-      migrated = true
-      const updatedProducer = { ...producer, avatar }
-      delete updatedProducer.avatarAttribution
-      return updatedProducer
-    })
-    const seededProducer = INITIAL_PRODUCERS.find(
-      (producer) => producer.id === "prod-4",
-    )
-    if (
-      seededProducer &&
-      !producers.some((producer) => producer.id === seededProducer.id)
-    ) {
-      producers.push(seededProducer)
-      migrated = true
-    }
-
-    if (migrated) {
-      try { localStorage.setItem("marrocos_producers", JSON.stringify(producers)) } catch { /* Preserva os dados carregados. */ }
-    }
-    return producers
-  } catch {
-    return INITIAL_PRODUCERS
-  }
-}
+const CATEGORIES: ("Todos" | ProductCategory)[] = ["Todos", ...PRODUCT_CATEGORIES]
 
 export default function App() {
   // Local storage persistence
@@ -170,20 +37,19 @@ export default function App() {
 
   const [products, setProducts] = useState<Product[]>(loadProducts)
 
-  const [cart, setCart] = useState<Record<string, number>>(() => {
-    try {
-      const saved = localStorage.getItem("marrocos_cart")
-      const parsed = saved ? JSON.parse(saved) : {}
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-        ? removeUnavailableItems(parsed, products) : {}
-    } catch {
-      return {}
-    }
-  })
+  const [estadoSacola, setEstadoSacola] = useState<{ contaId: string | null; itens: ItensSacola }>(() => ({ contaId: null, itens: carregarSacola(null, products) }))
+  const cart = estadoSacola.itens
+  const setCart = (atualizar: ItensSacola | ((itens: ItensSacola) => ItensSacola)) => {
+    setEstadoSacola(atual => ({ ...atual, itens: typeof atualizar === "function" ? atualizar(atual.itens) : atualizar }))
+  }
+  const trocarSacola = (contaId: string | null) => {
+    setEstadoSacola({ contaId, itens: carregarSacola(contaId, products) })
+    setClientName(carregarNomeCliente(contaId))
+    setCartOpen(false)
+    setSelectedProductForDetail(null)
+  }
 
-  const [clientName, setClientName] = useState<string>(() => {
-    try { return localStorage.getItem("marrocos_client_name") || "" } catch { return "" }
-  })
+  const [clientName, setClientName] = useState<string>(() => carregarNomeCliente(null))
 
   useEffect(() => {
     setCart(current => removeUnavailableItems(current, products))
@@ -191,14 +57,14 @@ export default function App() {
 
   // Alterações de produtos e perfis são persistidas antes de atualizar a tela.
   useEffect(() => {
-    try { localStorage.setItem("marrocos_cart", JSON.stringify(cart)) }
+    try { localStorage.setItem(chaveDaSacola(estadoSacola.contaId), JSON.stringify(cart)) }
     catch { setToast("Não foi possível salvar a sacola neste navegador.") }
-  }, [cart])
+  }, [estadoSacola])
 
   useEffect(() => {
-    try { localStorage.setItem("marrocos_client_name", clientName) }
+    try { localStorage.setItem(chaveNomeCliente(estadoSacola.contaId), clientName) }
     catch { setToast("Não foi possível salvar seu nome neste navegador.") }
-  }, [clientName])
+  }, [clientName, estadoSacola.contaId])
 
   // Navigation & View state
   const [currentView, setCurrentView] =
@@ -219,13 +85,31 @@ export default function App() {
   const [productModalOpen, setProductModalOpen] = useState(false)
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
 
-  const [activeCategory, setActiveCategory] =
-    useState<"Todos" | ProductCategory>("Todos")
+  const [categoriasSelecionadas, setCategoriasSelecionadas] = useState<ProductCategory[]>([])
   const [searchQuery, setSearchQuery] = useState("")
   const [minimumPrice, setMinimumPrice] = useState("")
   const [maximumPrice, setMaximumPrice] = useState("")
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [sortOrder, setSortOrder] = useState("recommended")
+  const filtrosRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!filtersOpen) return
+    const fecharAoClicarFora = (evento: PointerEvent) => {
+      if (!filtrosRef.current?.contains(evento.target as Node)) setFiltersOpen(false)
+    }
+    const fecharComEscape = (evento: KeyboardEvent) => {
+      if (evento.key === "Escape") {
+        setFiltersOpen(false)
+        filtrosRef.current?.querySelector<HTMLButtonElement>(".filter-toggle")?.focus()
+      }
+    }
+    document.addEventListener("pointerdown", fecharAoClicarFora)
+    document.addEventListener("keydown", fecharComEscape)
+    return () => {
+      document.removeEventListener("pointerdown", fecharAoClicarFora)
+      document.removeEventListener("keydown", fecharComEscape)
+    }
+  }, [filtersOpen])
+  const [sortOrder, setSortOrder] = useState("recent")
   const [toast, setToast] = useState<string | null>(null)
   const [cartShake, setCartShake] = useState(false)
 
@@ -242,18 +126,15 @@ export default function App() {
 
   // Cart operations
   const availableCart = removeUnavailableItems(cart, products)
-  const cartCount = Object.values(availableCart).reduce((total, qty) => total + qty, 0)
+  const cartCount = Object.keys(availableCart).length
   const cartTotal = products.reduce(
-    (total, p) => total + p.price * (availableCart[p.id] || 0),
+    (total, p) => total + itemSubtotal(p.price, availableCart[p.id] || 0),
     0,
   )
 
   const handleAddToCart = (product: Product) => {
     if (!products.some(item => item.id === product.id && item.status === "Ativo")) return
-    setCart((curr) => ({
-      ...curr,
-      [product.id]: Math.min(Number.MAX_SAFE_INTEGER, (curr[product.id] || 0) + 1),
-    }))
+    setCart(atual => definirQuantidadeNaSacola(atual, product, Math.min(999, (atual[product.id] || 0) + 1)))
     showToast(`"${product.name}" adicionado à sacola!`)
     // Trigger shake animation on floating cart
     setCartShake(false)
@@ -261,32 +142,14 @@ export default function App() {
     setTimeout(() => setCartShake(false), 600)
   }
 
-  const handleSetCartQuantity = (productId: string, quantity: number) => {
-    if (!Number.isSafeInteger(quantity) || !products.some(product => product.id === productId && product.status === "Ativo")) return
-    setCart((curr) => {
-      const updated = { ...curr }
-      if (quantity <= 0) {
-        delete updated[productId]
-      } else {
-        updated[productId] = quantity
-      }
-      return updated
-    })
+  const definirQuantidade = (produtoId: string, quantidade: number) => {
+    const produto = products.find(item => item.id === produtoId)
+    if (produto) setCart(atual => definirQuantidadeNaSacola(atual, produto, quantidade))
   }
 
-  const handleUpdateCartQuantity = (productId: string, delta: number) => {
-    if (!Number.isSafeInteger(delta) || !products.some(product => product.id === productId && product.status === "Ativo")) return
-    setCart((curr) => {
-      const next = (curr[productId] || 0) + delta
-      if (!Number.isSafeInteger(next)) return curr
-      const updated = { ...curr }
-      if (next <= 0) {
-        delete updated[productId]
-      } else {
-        updated[productId] = next
-      }
-      return updated
-    })
+  const alterarQuantidade = (produtoId: string, variacao: number) => {
+    const produto = products.find(item => item.id === produtoId)
+    if (produto) setCart(atual => alterarQuantidadeNaSacola(atual, produto, variacao))
   }
 
   const handleRemoveCartItem = (productId: string) => {
@@ -323,21 +186,38 @@ export default function App() {
 
   // Producer Auth & Management Handlers
   const handleLoginSuccess = (producer: Producer) => {
-    setAuthenticatedProducer(producer)
+    const account = producer.id === DEMO_ADMIN.id ? DEMO_ADMIN : producers.find(item => item.id === producer.id)
+    if (!account) return
+    trocarSacola(account.id)
+    setAuthenticatedProducer(account)
     setCurrentView("dashboard")
+    window.scrollTo({ top: 0, behavior: "auto" })
     showToast(`Bem-vindo(a), ${producer.name}!`)
   }
 
+  const handleApproveProducer = (id: string) => {
+    if (!authenticatedProducer?.admin) throw new Error("Apenas a administração pode aprovar cadastros.")
+    const producer = producers.find(item => item.id === id && !item.admin)
+    if (!producer) throw new Error("Cadastro não encontrado.")
+    if (producer.authorized !== false) throw new Error("Este produtor já está aprovado.")
+    const updated = producers.map(item => item.id === id ? { ...item, authorized: true } : item)
+    try { localStorage.setItem("marrocos_producers", JSON.stringify(updated)) }
+    catch { throw new Error("Não foi possível salvar a aprovação. Tente novamente.") }
+    setProducers(updated)
+  }
+
   const handleLogout = () => {
+    trocarSacola(null)
     setProductModalOpen(false)
     setEditingProduct(null)
     setAuthenticatedProducer(null)
     setCurrentView("showcase")
+    window.scrollTo({ top: 0, behavior: "auto" })
     showToast("Sessão encerrada.")
   }
 
   const handleUpdateProducer = (updated: Producer) => {
-    if (!authenticatedProducer || updated.id !== authenticatedProducer.id) throw new Error("Entre com o perfil deste produtor para editar seus dados.")
+    if (!authenticatedProducer || authenticatedProducer.admin || authenticatedProducer.authorized === false || updated.id !== authenticatedProducer.id) throw new Error("Entre com o perfil deste produtor para editar seus dados.")
     if (!updated.name.trim()) throw new Error("Informe o nome do produtor.")
     const nextProducer = { ...updated, name: updated.name.trim(), phone: normalizePhone(updated.phone).slice(2) }
     const nextProducers = producers.map(producer => producer.id === updated.id ? nextProducer : producer)
@@ -354,7 +234,7 @@ export default function App() {
     setProducts(nextProducts)
   }
 
-  const ownsProduct = (productId: string) => Boolean(authenticatedProducer && products.some(product => product.id === productId && product.producerId === authenticatedProducer.id))
+  const ownsProduct = (productId: string) => Boolean(authenticatedProducer && !authenticatedProducer.admin && authenticatedProducer.authorized !== false && products.some(product => product.id === productId && product.producerId === authenticatedProducer.id))
 
   const handleToggleProductStatus = (productId: string) => {
     if (!ownsProduct(productId)) return
@@ -376,12 +256,15 @@ export default function App() {
   }
 
   const handleSaveProduct = (product: Product) => {
-    if (!authenticatedProducer || product.producerId !== authenticatedProducer.id) throw new Error("Entre com o perfil deste produtor para salvar o produto.")
+    if (!authenticatedProducer || authenticatedProducer.admin || authenticatedProducer.authorized === false || product.producerId !== authenticatedProducer.id) throw new Error("Entre com o perfil deste produtor para salvar o produto.")
     const exists = products.some(item => item.id === product.id)
     if (exists && !ownsProduct(product.id)) throw new Error("Você só pode editar seus próprios produtos.")
     if (!product.name.trim() || !product.type.trim() || !product.image.trim() || !Number.isFinite(product.price) || product.price <= 0) throw new Error("Confira nome, tipo, foto e preço do produto.")
     if (!CATEGORIES.includes(product.category) || !["KG", "UN"].includes(product.unit) || !["Ativo", "Inativo"].includes(product.status)) throw new Error("Confira a categoria, a unidade e a situação do produto.")
-    const savedProduct = { ...product, status: exists ? product.status : "Ativo" as ProductStatus }
+    const category = categoryForType(product.type)
+    if (!category) throw new Error("Selecione um tipo da lista de produtos.")
+    const original = products.find(item => item.id === product.id)
+    const savedProduct = { ...product, category, createdAt: original ? original.createdAt : new Date().toISOString(), status: exists ? product.status : "Ativo" as ProductStatus }
     persistProducts(exists ? products.map(item => item.id === product.id ? savedProduct : item) : [savedProduct, ...products])
     showToast(exists ? `Produto "${product.name}" atualizado!` : `Novo produto "${product.name}" cadastrado!`)
     setProductModalOpen(false)
@@ -389,23 +272,28 @@ export default function App() {
   }
 
   // Public Showcase Products (RN01: Somente produtos "Ativo")
+  const publicProducers = useMemo(() => producers.filter(producer => !producer.admin && producer.authorized !== false), [producers])
+  const publicProducerIds = useMemo(() => new Set(publicProducers.map(producer => producer.id)), [publicProducers])
+
   const activeProducts = useMemo(() => {
-    return products.filter((p) => p.status === "Ativo")
-  }, [products])
+    return products.filter((p) => p.status === "Ativo" && publicProducerIds.has(p.producerId))
+  }, [products, publicProducerIds])
+
+  const producerById = useMemo(() => new Map(publicProducers.map(producer => [producer.id, producer])), [publicProducers])
 
   const filteredProducts = useMemo(() => {
+    const query = searchQuery.toLowerCase().trim()
     return activeProducts.filter((product) => {
       const matchesCategory =
-        activeCategory === "Todos" || product.category === activeCategory
+        categoriasSelecionadas.length === 0 || categoriasSelecionadas.includes(product.category)
       const matchesMinimumPrice =
-        minimumPrice === "" || product.price >= Number(minimumPrice)
+        minimumPrice === "" || product.price >= Number(minimumPrice.replace(",", "."))
       const matchesMaximumPrice =
-        maximumPrice === "" || product.price <= Number(maximumPrice)
+        maximumPrice === "" || product.price <= Number(maximumPrice.replace(",", "."))
 
-      const producer = producers.find((pr) => pr.id === product.producerId)
+      const producer = producerById.get(product.producerId)
       const producerName = producer?.name || ""
 
-      const query = searchQuery.toLowerCase().trim()
       const matchesQuery =
         !query ||
         product.name.toLowerCase().includes(query) ||
@@ -422,11 +310,11 @@ export default function App() {
     })
   }, [
     activeProducts,
-    activeCategory,
+    categoriasSelecionadas,
     minimumPrice,
     maximumPrice,
     searchQuery,
-    producers,
+    producerById,
   ])
 
   const sortedProducts = useMemo(() => {
@@ -436,20 +324,32 @@ export default function App() {
         return result.sort((a, b) => a.price - b.price)
       case "price-descending":
         return result.sort((a, b) => b.price - a.price)
-      case "name":
-        return result.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
       default:
-        return result
+        return ordenarPorMaisRecentes(result)
     }
   }, [filteredProducts, sortOrder])
 
   // Selected producer for Tela 02
   const selectedProducer = useMemo(() => {
     if (!selectedProducerId) return null
-    return producers.find((p) => p.id === selectedProducerId) || null
-  }, [selectedProducerId, producers])
+    return producerById.get(selectedProducerId) || null
+  }, [selectedProducerId, producerById])
 
   const currentDetailProduct = products.find(product => product.id === selectedProductForDetail?.id && product.status === "Ativo") || null
+
+  const alternarCategoria = (categoria: "Todos" | ProductCategory) => {
+    setCategoriasSelecionadas(atuais => categoria === "Todos" ? [] : atuais.includes(categoria)
+      ? atuais.filter(item => item !== categoria) : [...atuais, categoria])
+  }
+  const renderizarCategorias = (classe: string) => <div className={classe} role="group" aria-label="Categorias de produtos">
+    {CATEGORIES.map(categoria => {
+      const selecionada = categoria === "Todos" ? categoriasSelecionadas.length === 0 : categoriasSelecionadas.includes(categoria)
+      return <button key={categoria} type="button" aria-pressed={selecionada}
+        className={selecionada ? "active" : ""} onClick={() => alternarCategoria(categoria)}>
+        {categoria}
+      </button>
+    })}
+  </div>
 
   return (
     <div className="app min-h-screen bg-[#fffdf8] text-[#18231d]">
@@ -463,10 +363,12 @@ export default function App() {
         currentView={currentView}
       />
 
+      {currentView === "showcase" && renderizarCategorias("categories shell")}
+
       {/* VIEW SWITCHER */}
       {currentView === "dashboard" && authenticatedProducer ? (
         /* Tela 05 - Painel do Produtor */
-        <ProducerDashboard
+        authenticatedProducer.admin ? <AssociationDashboard producers={producers} onApprove={handleApproveProducer} onLogout={handleLogout} onViewShowcase={handleNavigateHome} /> : authenticatedProducer.authorized === false ? <section className="shell association-empty"><h1>Aguardando aprovação</h1><p>A associação precisa aprovar seu cadastro para liberar o painel.</p><button type="button" className="button button-ghost" onClick={handleLogout}>Sair</button></section> : <ProducerDashboard
           currentProducer={authenticatedProducer}
           products={products}
           onUpdateProducer={handleUpdateProducer}
@@ -491,7 +393,7 @@ export default function App() {
           cart={availableCart}
           onBack={handleNavigateHome}
           onAddToCart={handleAddToCart}
-          onUpdateQuantity={handleUpdateCartQuantity}
+          onUpdateQuantity={alterarQuantidade}
           onRemoveItem={handleRemoveCartItem}
           onSelectProducer={handleSelectProducer}
           onOpenDetail={(product) => setSelectedProductForDetail(product)}
@@ -499,8 +401,8 @@ export default function App() {
       ) : currentView === "producers-list" ? (
         /* Tela de Lojas dos Produtores (separada da tela inicial) */
         <ProducersListView
-          producers={producers}
-          products={products}
+          producers={publicProducers}
+          products={activeProducts}
           onSelectProducer={handleSelectProducer}
           onBackToShowcase={handleNavigateHome}
         />
@@ -533,27 +435,7 @@ export default function App() {
 
             <div className="catalog-layout">
               <div className="catalog-results">
-                {/* Categorias Rápidas em formato de Chips/Pills */}
-                <div
-                  className="categories mb-3 sm:mb-4"
-                  role="tablist"
-                  aria-label="Categorias de produtos"
-                >
-                  {CATEGORIES.map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      role="tab"
-                      aria-selected={activeCategory === cat}
-                      className={activeCategory === cat ? "active" : ""}
-                      onClick={() => setActiveCategory(cat)}
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="catalog-results-bar">
+                <div className="catalog-results-bar" ref={filtrosRef}>
                   <div className="catalog-search-group">
                     <label className="search-box">
                       <Search size={16} />
@@ -577,11 +459,11 @@ export default function App() {
                         value={sortOrder}
                         onChange={(event) => setSortOrder(event.target.value)}
                       >
-                        <option value="recommended">Recomendados</option>
+                        <option value="recent">Mais recentes</option>
                         <option value="price-ascending">Menor preço</option>
                         <option value="price-descending">Maior preço</option>
-                        <option value="name">Nome (A–Z)</option>
                       </select>
+                      <ChevronDown className="sort-chevron" size={15} aria-hidden="true" />
                     </label>
                     <button
                       type="button"
@@ -592,7 +474,7 @@ export default function App() {
                     >
                       <SlidersHorizontal size={15} />
                       Filtros
-                      {(activeCategory !== "Todos" ||
+                      {(categoriasSelecionadas.length > 0 ||
                         minimumPrice !== "" ||
                         maximumPrice !== "") && (
                         <span
@@ -606,41 +488,33 @@ export default function App() {
                       />
                     </button>
                   </div>
-                </div>
-
                 {filtersOpen && (
                   <div className="catalog-filters" id="catalog-filter-options">
-                    <label className="filter-category-select">
-                      <span>Categoria</span>
-                      <select
-                        aria-label="Filtrar por categoria"
-                        value={activeCategory}
-                        onChange={(event) => {
-                          const selectedCategory = CATEGORIES.find(
-                            (category) => category === event.target.value,
-                          )
-                          if (selectedCategory)
-                            setActiveCategory(selectedCategory)
-                        }}
-                      >
-                        {CATEGORIES.map((cat) => (
-                          <option key={cat} value={cat}>
-                            {cat}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
+                    <fieldset className="filter-category-group">
+                      <legend>Categorias</legend>
+                      <details className="category-select">
+                        <summary aria-label="Selecionar categorias">
+                          <span>{categoriasSelecionadas.length === 0 ? "Todas" : categoriasSelecionadas.length === 1 ? categoriasSelecionadas[0] : `${categoriasSelecionadas.length} categorias selecionadas`}</span>
+                          <ChevronDown size={15} aria-hidden="true" />
+                        </summary>
+                        <div className="category-checkbox-list" role="group" aria-label="Selecionar uma ou mais categorias">
+                          <label><input type="checkbox" aria-label="Todas as categorias" checked={categoriasSelecionadas.length === 0} onChange={() => alternarCategoria("Todos")} />Todas</label>
+                          {PRODUCT_CATEGORIES.map(categoria => <label key={categoria}>
+                            <input type="checkbox" aria-label={categoria} checked={categoriasSelecionadas.includes(categoria)} onChange={() => alternarCategoria(categoria)} />
+                            {categoria}
+                          </label>)}
+                        </div>
+                      </details>
+                    </fieldset>
                     <fieldset className="filter-group">
-                      <legend>Preço</legend>
+                      <legend className="sr-only">Faixa de preço</legend>
                       <div className="price-filter">
                         <label>
                           <span>Mínimo (R$)</span>
                           <input
                             aria-label="Preço mínimo"
-                            type="number"
-                            min="0"
-                            step="0.01"
+                            type="text"
+                            inputMode="decimal"
                             placeholder="0,00"
                             value={minimumPrice}
                             onChange={(event) =>
@@ -652,9 +526,8 @@ export default function App() {
                           <span>Máximo (R$)</span>
                           <input
                             aria-label="Preço máximo"
-                            type="number"
-                            min="0"
-                            step="0.01"
+                            type="text"
+                            inputMode="decimal"
                             placeholder="Sem limite"
                             value={maximumPrice}
                             onChange={(event) =>
@@ -664,22 +537,20 @@ export default function App() {
                         </label>
                       </div>
                     </fieldset>
-                    <button
-                      type="button"
-                      className="clear-filters"
-                      onClick={() => {
-                        setActiveCategory("Todos")
+                    <div className="filter-panel-actions">
+                      <button type="button" className="clear-filters" onClick={() => {
                         setMinimumPrice("")
                         setMaximumPrice("")
-                        setSearchQuery("")
-                      }}
-                    >
-                      Limpar filtros
-                    </button>
+                      }}>Limpar preço</button>
+                      <button type="button" className="filter-apply" onClick={() => setFiltersOpen(false)}>Aplicar</button>
+                    </div>
                   </div>
                 )}
 
+                </div>
+
                 {/* Grade de Produtos (2 POR TELA NO CELULAR) */}
+                <div key={categoriasSelecionadas.join("|")} className="catalog-products-transition">
                 {sortedProducts.length === 0 ? (
                   <div className="empty bg-[#f8f4eb] rounded-xl p-10 text-center border border-dashed border-[#dfe4dc]">
                     <ShoppingBag
@@ -695,7 +566,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => {
-                        setActiveCategory("Todos")
+                        setCategoriasSelecionadas([])
                         setMinimumPrice("")
                         setMaximumPrice("")
                         setSearchQuery("")
@@ -718,7 +589,7 @@ export default function App() {
                           producer={producer}
                           cartQuantity={cart[product.id] || 0}
                           onAddToCart={handleAddToCart}
-                          onUpdateQuantity={handleUpdateCartQuantity}
+                          onUpdateQuantity={alterarQuantidade}
                           onRemoveItem={handleRemoveCartItem}
                           onSelectProducer={handleSelectProducer}
                           onOpenDetail={(product) =>
@@ -729,6 +600,7 @@ export default function App() {
                     })}
                   </div>
                 )}
+                </div>
               </div>
             </div>
           </section>
@@ -761,21 +633,21 @@ export default function App() {
       </footer>
 
       {/* BOTÃO FLUTUANTE DE SACOLA / CARRINHO (Fixado na tela quando há itens) */}
-      <FloatingCartButton
+      {currentView !== "dashboard" && !authenticatedProducer?.admin && <FloatingCartButton
         cartCount={cartCount}
         cartTotal={cartTotal}
         onOpenCart={() => setCartOpen(true)}
         shouldShake={cartShake}
-      />
+      />}
 
       {/* Tela 03 - Carrinho e Finalização */}
       <CartDrawer
-        isOpen={cartOpen}
+        isOpen={cartOpen && currentView !== "dashboard" && !authenticatedProducer?.admin}
         onClose={() => setCartOpen(false)}
         cart={availableCart}
-        products={products}
-        producers={producers}
-        onUpdateQuantity={handleUpdateCartQuantity}
+        products={activeProducts}
+        producers={publicProducers}
+        onUpdateQuantity={alterarQuantidade}
         onRemoveItem={handleRemoveCartItem}
         onClearCart={handleClearCart}
         clientName={clientName}
@@ -797,7 +669,7 @@ export default function App() {
           selectedProductForDetail ? cart[selectedProductForDetail.id] || 0 : 0
         }
         onClose={() => setSelectedProductForDetail(null)}
-        onSetCartQuantity={handleSetCartQuantity}
+        onSetCartQuantity={definirQuantidade}
         onSelectProducer={handleSelectProducer}
         onOpenCart={() => {
           setSelectedProductForDetail(null)

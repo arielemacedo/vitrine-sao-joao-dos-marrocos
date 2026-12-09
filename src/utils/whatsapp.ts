@@ -1,38 +1,25 @@
+import { formatCurrency } from "./format"
+import { formatQuantity, itemSubtotal, validQuantity } from "./quantity"
 import { normalizePhone } from "./validation"
-import { CartItem, Producer, ProductUnit } from "../types"
-
-export function formatUnit(unit: ProductUnit): string {
-  return unit === "KG" ? "kg" : "un."
-}
-
-export function formatCurrency(value: number): string {
-  return value.toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  })
-}
-
-export function cleanPhone(phone: string): string {
-  return phone.replace(/\D/g, "")
-}
+import { CartItem, Producer } from "../types"
 
 export function generateProducerWhatsAppUrl(
   producer: Producer,
   clientName: string,
   items: CartItem[],
 ): string {
-  const producerItems = items.filter((item) => item.product.producerId === producer.id && item.product.status === "Ativo" && Number.isSafeInteger(item.quantity) && item.quantity > 0)
+  const producerItems = items.filter((item) => item.product.producerId === producer.id && item.product.status === "Ativo" && validQuantity(item.quantity, item.product.unit))
   if (producerItems.length === 0) return ""
 
   const total = producerItems.reduce(
-    (sum, item) => sum + item.product.price * item.quantity,
+    (sum, item) => sum + itemSubtotal(item.product.price, item.quantity),
     0,
   )
 
   const itemsText = producerItems
     .map((item) => {
-      const subtotal = item.product.price * item.quantity
-      const quantity = item.product.unit === "KG" ? `${item.quantity} kg` : `${item.quantity}x`
+      const subtotal = itemSubtotal(item.product.price, item.quantity)
+      const quantity = item.product.unit === "KG" ? `${formatQuantity(item.quantity)} kg` : `${item.quantity}x`
       const label = `${quantity} ${item.product.name}`
       const dots = ".".repeat(Math.max(3, 30 - label.length))
       return `${label} ${dots} ${formatCurrency(subtotal)}`

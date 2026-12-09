@@ -1,4 +1,6 @@
-export type ProductCategory = "Verdura" | "Fruta" | "Doces" | "Hortaliças" | "Polpas" | "Cereais"
+import type { ProductCategory } from "./data/productTypes"
+export type { ProductCategory } from "./data/productTypes"
+
 
 export type ProductUnit = "KG" | "UN"
 
@@ -12,6 +14,9 @@ export interface ProductImageAttribution {
 }
 
 export interface Producer {
+  admin?: boolean
+  authorized?: boolean
+  createdAt?: string
   id: string
   name: string
   email: string
@@ -25,6 +30,7 @@ export interface Producer {
 }
 
 export interface Product {
+  createdAt?: string
   id: string
   producerId: string
   name: string

@@ -1,6 +1,7 @@
+import { DEMO_ADMIN } from "../data/adminDemo"
 import React, { useState } from "react"
 import { Producer } from "../types"
-import { Lock, Mail, KeyRound, X, Check, ArrowRight, ShieldCheck, UserCheck } from "lucide-react"
+import { Lock, Mail, KeyRound, X, ArrowRight, UserCheck } from "lucide-react"
 
 interface ProducerLoginModalProps {
   isOpen: boolean
@@ -30,7 +31,7 @@ export const ProducerLoginModal: React.FC<ProducerLoginModalProps> = ({
       setError("Informe seu e-mail ou nome completo e a senha.")
       return
     }
-    const found = producers.find(
+    const found = [...producers, DEMO_ADMIN].find(
       (p) =>
         (p.email.toLowerCase() === cleanInput ||
           p.name.toLowerCase() === cleanInput) &&
@@ -61,7 +62,7 @@ export const ProducerLoginModal: React.FC<ProducerLoginModalProps> = ({
       />
 
       {/* Modal Dialog */}
-      <div className="relative w-full max-w-md bg-[#fffdf8] rounded-2xl shadow-2xl border border-[#dfe4dc] overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto bg-[#fffdf8] rounded-2xl shadow-2xl border border-[#dfe4dc] overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-200">
         {/* Modal Header */}
         <div className="bg-[#173f2a] text-white p-6 relative">
           <button
@@ -81,7 +82,7 @@ export const ProducerLoginModal: React.FC<ProducerLoginModalProps> = ({
             Área Exclusiva de Gestão
           </span>
           <h2 className="font-serif text-2xl font-bold text-white mt-1">
-            Login do Produtor Rural
+            Acessar minha conta
           </h2>
           <p className="text-xs text-[#dfe9dc]/80 mt-1">
             Associação São João dos Marrocos
@@ -162,7 +163,7 @@ export const ProducerLoginModal: React.FC<ProducerLoginModalProps> = ({
             </div>
 
             <div className="space-y-2">
-              {producers.map((prod) => (
+              {[DEMO_ADMIN, ...producers.filter(producer => producer.authorized !== false)].map((prod) => (
                 <button
                   key={prod.id}
                   type="button"
