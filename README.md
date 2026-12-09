@@ -2,16 +2,27 @@
 
 Projeto de extensão do IFPI: vitrine de produtos rurais da Associação São João dos Marrocos, desenvolvido com React, TypeScript, Vite e Tailwind CSS.
 
+## Estrutura do repositório
+
+- `front/`: frontend React, testes, arquivos públicos e configurações do Vite.
+- `back/`: API Express, integração com Supabase, testes e scripts de banco.
+- `.gitignore` e `.gitattributes`: regras compartilhadas do Git.
+
+Os caminhos de código citados abaixo são relativos a `front/`.
+
 ## Executar localmente
 
 Requisito: Node.js 22 atualizado e npm. O projeto utiliza npm e versiona o `package-lock.json`.
 
 ```sh
+cd front
 npm ci
 npm run dev
 ```
 
 Abra o endereço exibido pelo Vite (normalmente http://localhost:5173).
+
+Os comandos abaixo também devem ser executados dentro de `front/`.
 
 ## Validar e gerar a versão de produção
 
@@ -22,7 +33,7 @@ npm run build
 npm run preview
 ```
 
-O build é gerado em `dist/`. Essa pasta e `node_modules/` são ignoradas pelo Git. Para hospedar, publique o conteúdo de `dist/`. O GitHub Pages está desativado; não há etapas de publicação automática.
+O build é gerado em `front/dist/` (ou `dist/` a partir da pasta `front`). Essa pasta e `node_modules/` são ignoradas pelo Git. Para hospedar, publique o conteúdo de `dist/`. O GitHub Pages está desativado; não há etapas de publicação automática.
 
 ## Funcionalidades
 
@@ -32,9 +43,9 @@ O build é gerado em `dist/`. Essa pasta e `node_modules/` são ignoradas pelo G
 
 ## Dados e acessos de demonstração
 
-Este projeto é um protótipo sem backend ou autenticação real. Os dados iniciais estão em `src/data/mockData.ts`. O login oferece acessos de demonstração; os produtores cadastrados inicialmente usam a senha `123`.
+O catálogo e a gestão de produtos ainda usam dados demonstrativos de `src/data/mockData.ts`. Login, cadastro, sessão e painel administrativo já usam a API de `back/`. Não há acesso rápido demonstrativo no formulário de login.
 
-Produtos, produtores e carrinho são armazenados no `localStorage` do navegador. As alterações ficam nesse navegador e não são compartilhadas entre usuários ou dispositivos. As senhas fazem parte dos dados acessíveis pelo frontend: não utilize credenciais reais. Para uso operacional, é necessário implementar autenticação e persistência no servidor.
+Produtos da vitrine, perfis demonstrativos e sacola ainda são armazenados no `localStorage`. A lista administrativa é separada do catálogo público e vem da API. A sessão real guarda apenas tokens no `sessionStorage`, sem salvar a senha. A integração pública e a gestão real de produtos/perfil serão concluídas pelas Pessoas 2 e 3.
 
 ## Imagens e publicação
 
@@ -59,9 +70,9 @@ O projeto não inclui `robots.txt` nem estabelece restrições de rastreamento p
 - O nome do cliente é solicitado antes do envio. Telefones brasileiros são validados com DDD e normalizados para o WhatsApp.
 - Alterações de produtos e perfis só são confirmadas na tela após persistência local; erros de armazenamento são apresentados ao usuário.
 
-`npm test` cobre regressões de regras e handlers com simulações de navegador. Esses testes não substituem a verificação visual e de pop-ups em um celular real. A autorização no frontend organiza o protótipo, mas não oferece segurança de servidor; o login continua demonstrativo e a sincronização entre dispositivos depende de backend.
+`npm test` cobre regressões de regras e handlers com simulações de navegador. Esses testes não substituem a verificação visual e de pop-ups em um celular real. A API valida as permissões das ações administrativas; as operações de produtos e perfil ainda são locais e aguardam integração.
 
-O workflow `.github/workflows/ci.yml` apenas baixa as imagens do Git LFS, instala dependências, executa testes, verifica o TypeScript e compila o projeto. Ele não publica o site nem depende do GitHub Pages.
+As verificações automáticas do GitHub foram removidas. Antes de enviar alterações, execute `npm test`, `npm run check` e `npm run build` dentro de `front/`.
 
 ## Quantidades
 
@@ -69,36 +80,94 @@ Produtos por kg aceitam de 0,001 a 999, com até três casas decimais. Unidades 
 
 ## Tipos e categorias
 
-O formulário usa a lista fixa de 11 tipos da versão 73840c5 do backend da equipe, registrada em src/data/productTypes.ts. A categoria é derivada do tipo e apenas exibida para leitura; a gravação também calcula essa associação. Doces e polpas pertencem a Artesanal, e feijão pertence a Grãos.
+O formulário usa a lista fixa de 11 tipos da versão 73840c5 do backend da equipe, registrada em src/data/tiposProduto.ts. A categoria é derivada do tipo e apenas exibida para leitura; a gravação também calcula essa associação. Doces e polpas pertencem a Artesanal, e feijão pertence a Grãos.
 
 Produtos antigos são preservados. Ao editar um produto cujo tipo não consta da lista atual, é necessário escolher um tipo válido antes de salvar. Categorias antigas salvas neste navegador são atualizadas sem excluir produtos.
 
-A integração anterior e a cópia do backend foram retiradas. O projeto funciona novamente em modo demonstrativo local, sem chamadas à API. As quantidades fracionadas foram mantidas.
+As quantidades fracionadas foram mantidas. A primeira etapa de integração usa autenticação e administração reais, preservando temporariamente o catálogo demonstrativo.
 
 
 ## Organização do código
 
-- `App.tsx`: navegação, filtros, sessão demonstrativa e operações de produtos/sacola.
+- `App.tsx`: coordena navegação, telas e operações demonstrativas; não implementa mais a persistência da sacola nem as regras de filtragem.
 - `components/`: telas e componentes visuais; classes e layout preservados na revisão.
-- `data/localCatalog.ts`: leitura e migração dos dados demonstrativos do navegador. As migrações antigas continuam necessárias para preservar alterações já salvas.
-- `data/productTypes.ts`: lista única de categorias, tipos e associação entre eles; os tipos TypeScript são derivados dessa lista.
+- `data/catalogoLocal.ts`: leitura e migração dos dados demonstrativos do navegador. As migrações antigas continuam necessárias para preservar alterações já salvas.
+- `data/tiposProduto.ts`: lista única de categorias, tipos e associação entre eles; os tipos TypeScript são derivados dessa lista.
 - `utils/format.ts`: formatação compartilhada de preços e unidades; `whatsapp.ts` fica responsável pelas mensagens e URLs de contato.
-- `utils/cart.ts` e `quantity.ts`: disponibilidade, quantidades válidas e cálculos da sacola.
+- `hooks/useSacola.ts`: estado, persistência e troca de sacola/nome por conta, usando apenas os produtos públicos disponíveis.
+- `hooks/useFiltrosCatalogo.ts`: estado de categorias, busca, preço, ordenação e abertura/fechamento do painel.
+- `utils/catalogo.ts`: disponibilidade pública, combinação de filtros e ordenação.
+- `utils/sacola.ts` e `quantidades.ts`: itens disponíveis, agrupamento por produtor, quantidade e cálculos em centavos.
+- `utils/permissoes.ts`: regras de acesso da demonstração.
+- `utils/validacao.ts`: leitura do preço e normalização do WhatsApp.
 - `utils/imageFallback.ts`: tratamento compartilhado de falha das fotos, sem repetir URLs nos componentes.
 
 Use `npm run check` para verificar o TypeScript e imports/parâmetros sem uso, `npm test` para as regras e `npm run build` para gerar a versão publicável. A revisão não adicionou dependências nem reconectou o backend.
 
-## Painel da associação (demonstração)
+## Acesso e painel da associação
 
-No mesmo formulário de acesso dos produtores, use `admin@marrocos.com`, senha `123`, ou o acesso rápido **Administração da associação**. A conta abre o painel de cadastros, com pendentes/aprovados, busca por nome ou e-mail, dados completos e aprovação. Duas solicitações fictícias (Ana Sousa e Pedro Lima) permitem testar o fluxo.
+Configure `front/.env` com `VITE_API_URL=http://localhost:3000/api` para a API local. Reinicie o Vite após alterar o ambiente. A origem do frontend deve ser permitida em `CORS_ORIGIN` do backend.
 
-A aprovação é persistida no localStorage antes de atualizar a interface. Solicitações pendentes não aparecem nas lojas públicas e só veem a tela de espera ao entrar. Os produtores antigos da demonstração continuam aprovados. A conta administradora não aparece como produtora na vitrine. Não há exclusão, rejeição nem suspensão nesta etapa.
+O formulário permite entrar por e-mail e senha ou solicitar cadastro. Novos produtores aguardam aprovação. Administradores consultam os produtores reais e aprovam solicitações pela API; a lista administrativa não substitui a lista pública demonstrativa. Erros de carregamento oferecem nova tentativa.
 
-Esta tela ainda não chama a API e não administra contas reais. Na integração, a lista, a aprovação e a autorização administrativa deverão usar os endpoints protegidos do backend; os acessos rápidos e as credenciais de demonstração serão removidos.
+A sessão é recuperada ao recarregar a mesma aba. Chamadas protegidas compartilham renovação ao receber 401 e repetem a chamada apenas uma vez. Falha temporária de rede preserva os tokens; credenciais inválidas encerram a sessão. O logout limpa os tokens locais mesmo se a API estiver indisponível.
 
+Os testes usam respostas simuladas e não criam contas reais no Supabase. Para validar com o banco, teste cadastro, login pendente, aprovação administrativa, restauração e logout com contas próprias de desenvolvimento.
 
 ## Sacola e nomenclatura
 
 A sacola e o nome do cliente são separados por conta, mantendo a chave anterior para visitantes. Entrar em outra conta carrega somente os dados dela; sair recupera a sacola do visitante. A barra de compras fica oculta nos painéis e para a administração. Os itens existentes não são apagados ao trocar de conta.
 
 As rotinas novas de domínio usam português, seguindo o padrão do backend: `carregarSacola`, `definirQuantidadeNaSacola`, `alterarQuantidadeNaSacola` e `obterIniciais`. A validação e a alteração de quantidades ficam em `utils/sacola.ts`, reaproveitadas pelos controles da interface. Os nomes públicos existentes dos componentes e suas propriedades foram mantidos para evitar uma renomeação geral junto da correção.
+
+
+## Revisão antes da integração
+
+Revisão feita sobre o frontend atual e os contratos do backend da equipe no commit `73840c5`. Nenhum endpoint de escrita foi chamado e o repositório da colega não foi alterado.
+
+- Regras da sacola anteriormente espalhadas por `cart.ts`, `sacola.ts` e pelo App foram reunidas. As chaves do localStorage foram preservadas, inclusive a sacola de visitantes.
+- Produtos de cadastros pendentes ou administradores são excluídos do catálogo, dos detalhes e da sacola de forma consistente.
+- Edição de perfil altera somente nome, telefone e bio; preserva identidade, permissões, e-mail, senha demonstrativa e data do cadastro.
+- Formulários de produto e perfil aceitam callbacks síncronos ou assíncronos. Aguardam o resultado, impedem envios duplicados e mantêm os dados visíveis quando a gravação falha.
+- Fotos padrão salvas com caminhos do desenvolvimento ou hashes de builds anteriores são resolvidas para os arquivos atuais. URLs personalizadas e uploads são preservados.
+- Foram removidas 23 regras CSS antigas sem referências nas telas atuais. Estilos em uso e dependências foram mantidos. A sacola fechada usa `inert`/`aria-hidden`, impedindo foco e interação nos controles que estão fora da tela.
+- O carregador de testes está em `tests/helpers/runtime.cjs`, compartilhado pelos testes de regras e de revisão. Ele simula React e não substitui testes no navegador.
+
+Nomenclatura: português para regras de negócio (`carregarProdutos`, `obterCategoriaDoTipo`, `quantidadeValida`, `normalizarTelefone`, `gerarLinkPedidoWhatsApp`); inglês para componentes e termos comuns (`Header`, `ProductCard`, `props`, `onClick`, `fallback`). Os modelos `Product`/`Producer` e as propriedades dos componentes foram mantidos. Dados públicos não exigem e-mail nem senha; credenciais continuam presentes somente nas contas fictícias de demonstração.
+
+### Pontos ainda necessários na integração
+
+| Ponto | Situação atual / trabalho necessário |
+| --- | --- |
+| Acesso e aprovação | Login e permissões ainda são demonstrativos. Conectar tokens, renovação, logout e rotas protegidas; decisões de autorização pertencem ao servidor. |
+| Contratos | Converter `nome`, `produtorId`, `imagemUrl`, `situacao`, `criadoEm`, `autorizado` para os modelos usados na interface. Não enviar senhas em DTOs públicos. |
+| IDs e dados iniciais | IDs `p-...` e contas fictícias não são UUIDs da API. Usar os IDs retornados pelo servidor e não inserir mocks no banco automaticamente. |
+| Carregamento inicial | Ao conectar a API, distinguir catálogo ainda não carregado de catálogo vazio antes de reconciliar a sacola. A implementação atual recebe dados locais já carregados. |
+| Imagens | A demonstração grava prévias base64 e permite 10 MB. A API espera arquivo multipart `imagem`/`foto` e tem limite padrão configurável de 5 MB. Alinhar isso na integração. |
+| Tipos/categorias | A tabela local corresponde ao backend atual. `/tipos` retorna nomes; a relação com categoria precisa ser mantida coerente ou disponibilizada pela API. |
+| Lista de produtores | Falta `GET /api/produtores` público, com apenas produtores autorizados e seus campos públicos. Não usar a rota administrativa na vitrine. |
+| Filtros múltiplos | A interface aceita várias categorias; a consulta da API aceita uma categoria por vez. Manter a combinação no frontend inicialmente ou combinar uma ampliação do contrato. |
+| Pedidos | Substituir a preparação exclusivamente local por `/pedidos/whatsapp`, revalidando preço/disponibilidade e tratando itens indisponíveis e pop-ups após operações assíncronas. |
+| Mensagem | A mensagem do backend ainda difere do texto aprovado na interface. Unificar o formato sem duplicar regras de cálculo. |
+
+A revisão não reativou a integração, não modificou a API hospedada e não incluiu recursos de rejeição/exclusão administrativa que não fazem parte da tela atual.
+
+
+Validação desta revisão: 51 testes automatizados, TypeScript e build; conferência no navegador em 1366 px e 375 px, categorias múltiplas com preço em vírgula, fotos locais, quantidade fracionada, entrada/saída da administração e preservação da sacola do visitante. Nenhum pedido de WhatsApp foi enviado e não houve login em contas reais do backend.
+
+## Backend
+
+O backend foi importado de [Trabalho-Extensao-Backend](https://github.com/vitoria-barbosa/Trabalho-Extensao-Backend), versão `73840c5`, sem alterações no código original e sem modificar o repositório da autora. Não foram trazidos `.git`, credenciais locais ou arquivos gerados da cópia de revisão.
+
+Para preparar e executar, em outro terminal:
+
+```sh
+cd back
+npm ci
+```
+
+Copie `back/.env.example` para `back/.env` e configure seu Supabase conforme as instruções de [back/README.md](back/README.md). Depois execute `npm run dev` dentro de `back/`. As credenciais devem ficar apenas no `.env`, que é ignorado pelo Git. Não coloque chaves secretas no frontend.
+
+Para validar o backend, execute `npm test`, `npm run typecheck` e `npm run build` dentro de `back/`. Os testes de unidade não exigem conexão com o Supabase.
+
+A importação organiza os dois projetos no mesmo repositório; a integração do catálogo e da gestão de produtos/perfil continua em etapas. A etapa de autenticação e administração já usa a API.
