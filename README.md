@@ -22,7 +22,7 @@ npm run build
 npm run preview
 ```
 
-O build é gerado em `dist/`. Essa pasta e `node_modules/` são ignoradas pelo Git. Para hospedar, publique o conteúdo de `dist/`. O desenvolvimento local usa a raiz do domínio. No GitHub Pages, o workflow `.github/workflows/pages.yml` define `GITHUB_PAGES=true` para gerar os caminhos em `/EXTENSAO/`. Habilite Settings → Pages → GitHub Actions no repositório. Repositórios privados precisam de um plano compatível com Pages; a configuração não altera a privacidade do repositório.
+O build é gerado em `dist/`. Essa pasta e `node_modules/` são ignoradas pelo Git. Para hospedar, publique o conteúdo de `dist/`. O GitHub Pages está desativado; não há etapas de publicação automática.
 
 ## Funcionalidades
 
@@ -61,7 +61,7 @@ O projeto não inclui `robots.txt` nem estabelece restrições de rastreamento p
 
 `npm test` cobre regressões de regras e handlers com simulações de navegador. Esses testes não substituem a verificação visual e de pop-ups em um celular real. A autorização no frontend organiza o protótipo, mas não oferece segurança de servidor; o login continua demonstrativo e a sincronização entre dispositivos depende de backend.
 
-Enquanto o repositório for privado, o workflow executa as verificações e o build, mas pula a publicação. Se contratar um plano compatível e ativar o Pages, defina a variável de repositório `ENABLE_PRIVATE_PAGES=true` para habilitar o deploy.
+O workflow `.github/workflows/ci.yml` apenas baixa as imagens do Git LFS, instala dependências, executa testes, verifica o TypeScript e compila o projeto. Ele não publica o site nem depende do GitHub Pages.
 
 ## Quantidades
 
