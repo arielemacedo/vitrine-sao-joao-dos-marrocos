@@ -1,13 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Producer, Product, ProductStatus } from "../types";
 import {
-  carregarProdutos,
   carregarProdutores,
-  salvarProdutos,
   salvarProdutores,
 } from "../data/catalogoLocal";
-import { CATEGORIAS_PRODUTO, obterCategoriaDoTipo } from "../data/tiposProduto";
-import { listarProdutosPublicos, produtorPublico } from "../utils/catalogo";
+import { obterCategoriaDoTipo } from "../data/tiposProduto";
 import {
   contaProdutoraAutorizada,
   produtoPertenceAConta,
@@ -22,21 +19,40 @@ import {
   aprovarSolicitacaoAdmin,
   listarProdutoresAdmin,
 } from "../services/admin";
+import {
+  alterarSituacaoProduto,
+  atualizarProduto,
+  criarProduto,
+  excluirProdutoApi,
+  listarMeusProdutos,
+} from "../services/produtos";
+
+// Chave usada quando os produtos eram salvos só no navegador.
+const CHAVE_PRODUTOS_LOCAIS = "marrocos_products";
 
 interface UseCatalogoManagerOptions {
   onToast: (message: string) => void;
   onAccountSwitch: (contaId: string | null) => void;
   onRemoveFromCart: (productId: string) => void;
+  /** Chamado depois de qualquer mudança nos produtos, para a vitrine refletir a API. */
+  onProdutosAlterados?: () => void;
 }
 
 export function useCatalogoManager({
   onToast,
   onAccountSwitch,
   onRemoveFromCart,
+  onProdutosAlterados,
 }: UseCatalogoManagerOptions) {
-  // Gestão privada ainda local até a etapa da Pessoa 3; a vitrine usa useCatalogoPublico.
+  // Perfil ainda é local (próxima etapa); produtos do painel vêm de /meus-produtos.
   const [producers, setProducers] = useState<Producer[]>(carregarProdutores);
-  const [products, setProducts] = useState<Product[]>(carregarProdutos);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [carregandoProdutos, setCarregandoProdutos] = useState(false);
+  const [erroProdutos, setErroProdutos] = useState("");
+  const [revisaoProdutos, setRevisaoProdutos] = useState(0);
+  const recarregarProdutos = () => setRevisaoProdutos((valor) => valor + 1);
+  // Evita enviar duas vezes a mesma ação (ex.: clique duplo em ativar/excluir).
+  const produtosEmAndamento = useRef(new Set<string>());
   const [authenticatedProducer, setAuthenticatedProducer] =
     useState<Producer | null>(null);
 
@@ -75,31 +91,58 @@ export function useCatalogoManager({
     return () => { ativo = false }
   }, [authenticatedProducer?.id, authenticatedProducer?.admin, revisaoAdmin])
 
-  const publicProducers = useMemo(
-    () => producers.filter(produtorPublico),
-    [producers],
-  );
-
-  const activeProducts = useMemo(
-    () => listarProdutosPublicos(products, producers),
-    [products, producers],
-  );
-
-  const producerById = useMemo(
-    () => new Map(publicProducers.map((producer) => [producer.id, producer])),
-    [publicProducers],
-  );
-
-  const salvarProdutosLocalmente = (nextProducts: Product[]) => {
+  useEffect(() => {
+    // Produtos antigos do modo demonstração não são mais usados.
     try {
-      salvarProdutos(nextProducts);
+      localStorage.removeItem(CHAVE_PRODUTOS_LOCAIS);
     } catch {
-      throw new Error(
-        "O armazenamento do navegador está cheio. Escolha uma foto menor ou remova produtos que não usa.",
-      );
+      /* Armazenamento indisponível: nada a limpar. */
     }
-    setProducts(nextProducts);
-  };
+  }, []);
+
+  const contaProdutoraId = contaProdutoraAutorizada(authenticatedProducer)
+    ? authenticatedProducer.id
+    : null;
+
+  useEffect(() => {
+    setProducts([]);
+    setErroProdutos("");
+    if (!contaProdutoraId) {
+      setCarregandoProdutos(false);
+      return;
+    }
+    let ativo = true;
+    setCarregandoProdutos(true);
+    listarMeusProdutos()
+      .then((lista) => {
+        if (ativo) setProducts(lista);
+      })
+      .catch((erro: unknown) => {
+        if (ativo) {
+          setErroProdutos(
+            erro instanceof Error
+              ? erro.message
+              : "Não foi possível carregar seus produtos.",
+          );
+        }
+      })
+      .finally(() => {
+        if (ativo) setCarregandoProdutos(false);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [contaProdutoraId, revisaoProdutos]);
+
+  async function executarUmaVez(produtoId: string, acao: () => Promise<void>) {
+    if (produtosEmAndamento.current.has(produtoId)) return;
+    produtosEmAndamento.current.add(produtoId);
+    try {
+      await acao();
+    } finally {
+      produtosEmAndamento.current.delete(produtoId);
+    }
+  }
 
   const salvarProdutoresLocalmente = (
     nextProducers: Producer[],
@@ -193,39 +236,43 @@ const sairDaConta = async () => {
     );
 
   const alternarSituacaoProduto = (productId: string) => {
-    if (!produtoDaConta(productId)) return;
+    const product = products.find((item) => item.id === productId);
+    if (!product || !produtoDaConta(productId)) return Promise.resolve();
 
-    const product = products.find((item) => item.id === productId)!;
     const status: ProductStatus =
       product.status === "Ativo" ? "Inativo" : "Ativo";
 
-    try {
-      salvarProdutosLocalmente(
-        products.map((item) =>
-          item.id === productId ? { ...item, status } : item,
-        ),
-      );
-      onToast(`Produto agora está ${status.toLowerCase()} na vitrine.`);
-    } catch (error) {
-      onToast((error as Error).message);
-    }
+    return executarUmaVez(productId, async () => {
+      try {
+        const atualizado = await alterarSituacaoProduto(productId, status);
+        setProducts((atual) =>
+          atual.map((item) => (item.id === productId ? atualizado : item)),
+        );
+        onProdutosAlterados?.();
+        onToast(`Produto agora está ${atualizado.status.toLowerCase()} na vitrine.`);
+      } catch (error) {
+        onToast((error as Error).message);
+      }
+    });
   };
 
   const excluirProduto = (productId: string) => {
-    if (!produtoDaConta(productId)) return;
+    if (!produtoDaConta(productId)) return Promise.resolve();
 
-    try {
-      salvarProdutosLocalmente(
-        products.filter((product) => product.id !== productId),
-      );
-      onRemoveFromCart(productId);
-      onToast("Produto excluído.");
-    } catch (error) {
-      onToast((error as Error).message);
-    }
+    return executarUmaVez(productId, async () => {
+      try {
+        await excluirProdutoApi(productId);
+        setProducts((atual) => atual.filter((item) => item.id !== productId));
+        onRemoveFromCart(productId);
+        onProdutosAlterados?.();
+        onToast("Produto excluído.");
+      } catch (error) {
+        onToast((error as Error).message);
+      }
+    });
   };
 
-  const salvarProduto = (product: Product) => {
+  const salvarProduto = async (product: Product, imagem?: Blob) => {
     if (
       !contaProdutoraAutorizada(authenticatedProducer) ||
       product.producerId !== authenticatedProducer.id
@@ -241,47 +288,56 @@ const sairDaConta = async () => {
       throw new Error("Você só pode editar seus próprios produtos.");
     }
 
+    const preco = interpretarPrecoProduto(String(product.price));
+
     if (
       !product.name.trim() ||
       !product.type.trim() ||
-      !product.image.trim() ||
-      !Number.isFinite(interpretarPrecoProduto(String(product.price)))
+      (!exists && !imagem) ||
+      (exists && !imagem && !product.image.trim()) ||
+      !Number.isFinite(preco)
     ) {
       throw new Error("Confira nome, tipo, foto e preço do produto.");
     }
 
     if (
-      !CATEGORIAS_PRODUTO.includes(product.category) ||
       !["KG", "UN"].includes(product.unit) ||
       !["Ativo", "Inativo"].includes(product.status)
     ) {
-      throw new Error(
-        "Confira a categoria, a unidade e a situação do produto.",
-      );
+      throw new Error("Confira a unidade e a situação do produto.");
     }
 
-    const category = obterCategoriaDoTipo(product.type);
-    if (!category) throw new Error("Selecione um tipo da lista de produtos.");
+    // A categoria é definida pelo backend; aqui só confirmamos que o tipo é da lista.
+    if (!obterCategoriaDoTipo(product.type)) {
+      throw new Error("Selecione um tipo da lista de produtos.");
+    }
 
-    const original = products.find((item) => item.id === product.id);
-
-    const savedProduct = {
-      ...product,
-      category,
-      createdAt: original ? original.createdAt : new Date().toISOString(),
-      status: exists ? product.status : ("Ativo" as ProductStatus),
+    const dados = {
+      nome: product.name.trim(),
+      tipo: product.type,
+      preco,
+      unidade: product.unit,
+      descricao: product.description?.trim() || undefined,
+      // Produto novo sempre entra ativo na vitrine.
+      situacao: exists ? product.status : ("Ativo" as ProductStatus),
     };
 
-    salvarProdutosLocalmente(
+    const salvo = exists
+      ? await atualizarProduto(product.id, dados, imagem)
+      : await criarProduto(dados, imagem!);
+
+    setProducts((atual) =>
       exists
-        ? products.map((item) => (item.id === product.id ? savedProduct : item))
-        : [savedProduct, ...products],
+        ? atual.map((item) => (item.id === salvo.id ? salvo : item))
+        : [salvo, ...atual],
     );
+
+    onProdutosAlterados?.();
 
     onToast(
       exists
-        ? `Produto "${product.name}" atualizado!`
-        : `Novo produto "${product.name}" cadastrado!`,
+        ? `Produto "${salvo.name}" atualizado!`
+        : `Novo produto "${salvo.name}" cadastrado!`,
     );
   };
 
@@ -289,10 +345,10 @@ const sairDaConta = async () => {
     produtoresAdmin, carregandoAdmin, erroAdmin, recarregarAdmin,
     producers,
     products,
+    carregandoProdutos,
+    erroProdutos,
+    recarregarProdutos,
     authenticatedProducer,
-    publicProducers,
-    activeProducts,
-    producerById,
     entrarNaConta,
     sairDaConta,
     aprovarCadastro,

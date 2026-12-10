@@ -4,14 +4,9 @@ import { interpretarPrecoProduto } from "../utils/validacao"
 
 import { formatUnit } from "../utils/format"
 
-import React, { useRef, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 
-import {
-  Product,
-  ProductImageAttribution,
-  ProductUnit,
-  ProductStatus,
-} from "../types"
+import { Product, ProductUnit, ProductStatus } from "../types"
 
 import { readProductImage } from "../utils/productImage"
 
@@ -26,7 +21,8 @@ interface ProductFormModalProps {
 
   editingProduct?: Product | null
 
-  onSaveProduct: (product: Product) => void | Promise<void>
+  /** `imagem` só vem quando o produtor escolheu uma foto nova. */
+  onSaveProduct: (product: Product, imagem?: Blob) => void | Promise<void>
 }
 
 export const ProductFormModal: React.FC<ProductFormModalProps> = ({
@@ -64,14 +60,21 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     editingProduct?.description || "",
   )
 
+  // `image` é o que aparece na prévia: a URL atual do produto ou a foto nova escolhida.
   const [image, setImage] = useState(
     editingProduct?.image || "",
   )
 
-  const [imageAttribution, setImageAttribution] =
-    useState<ProductImageAttribution | undefined>(
-      editingProduct?.imageAttribution,
-    )
+  const [imageFile, setImageFile] = useState<Blob | null>(null)
+
+  const previewUrl = useRef<string | null>(null)
+
+  const liberarPrevia = () => {
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current)
+    previewUrl.current = null
+  }
+
+  useEffect(() => liberarPrevia, [])
 
   const [status, setStatus] = useState<ProductStatus>(
     editingProduct?.status || "Ativo",
@@ -107,9 +110,13 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     try {
       const uploadedImage = await readProductImage(file)
 
-      setImage(uploadedImage)
+      liberarPrevia()
 
-      setImageAttribution(undefined)
+      previewUrl.current = URL.createObjectURL(uploadedImage)
+
+      setImage(previewUrl.current)
+
+      setImageFile(uploadedImage)
     } catch (error) {
       setErrors((current) => ({
         ...current,
@@ -132,7 +139,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
     if (!unit) errs.unit = "Unidade de medida é obrigatória (kg ou un.)."
 
-    if (!image.trim()) errs.image = "Foto é obrigatória."
+    if (!image.trim() || (!isEditing && !imageFile)) errs.image = "Foto é obrigatória."
 
     const numericPrice = interpretarPrecoProduto(priceStr)
 
@@ -178,8 +185,6 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
 
       image: image.trim(),
 
-      imageAttribution,
-
       status: isEditing ? status : "Ativo",
     }
 
@@ -188,7 +193,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     setSalvando(true)
 
     try {
-      await onSaveProduct(productData)
+      await onSaveProduct(productData, imageFile ?? undefined)
 
       onClose()
     } catch (error) {

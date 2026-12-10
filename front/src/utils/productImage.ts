@@ -1,4 +1,8 @@
-export async function readProductImage(file: File): Promise<string> {
+// O backend aceita até 5 MB (UPLOAD_MAX_MB); a foto reduzida costuma ficar bem abaixo disso.
+const LIMITE_ENVIO_BYTES = 5 * 1024 * 1024
+
+/** Reduz a foto para no máximo 1200 px e devolve um arquivo JPEG pronto para envio. */
+export async function readProductImage(file: File): Promise<Blob> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
     throw new Error("Escolha uma foto JPG, PNG ou WebP.")
   }
@@ -30,7 +34,17 @@ export async function readProductImage(file: File): Promise<string> {
 
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
 
-    return canvas.toDataURL("image/jpeg", 0.8)
+    const imagem = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.8),
+    )
+
+    if (!imagem) throw new Error("Não foi possível preparar a foto.")
+
+    if (imagem.size > LIMITE_ENVIO_BYTES) {
+      throw new Error("A foto ficou grande demais. Escolha outra imagem.")
+    }
+
+    return imagem
   } finally {
     bitmap.close()
   }

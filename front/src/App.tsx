@@ -70,6 +70,7 @@ export default function App() {
 
   let trocarSacolaRef: (contaId: string | null) => void = () => {}
   let removerItemRef: (productId: string) => void = () => {}
+  let recarregarCatalogoRef: () => void = () => {}
 
   const {
     produtoresAdmin, carregandoAdmin, erroAdmin, recarregarAdmin,
@@ -86,6 +87,7 @@ export default function App() {
     onToast: showToast,
     onAccountSwitch: (contaId) => trocarSacolaRef(contaId),
     onRemoveFromCart: (productId) => removerItemRef(productId),
+    onProdutosAlterados: () => recarregarCatalogoRef(),
   })
 
   const {
@@ -93,6 +95,8 @@ export default function App() {
     carregando: carregandoCatalogo, erro: erroCatalogo,
     confirmado: catalogoConfirmado, recarregar: recarregarCatalogo,
   } = useCatalogoPublico()
+
+  recarregarCatalogoRef = recarregarCatalogo
 
   const {
     sacola: cart,
@@ -252,8 +256,9 @@ export default function App() {
     return () => window.removeEventListener(EVENTO_SESSAO_ENCERRADA, aoExpirar)
   }, [])
 
-  const salvarProduto = (product: Product) => {
-    salvarProdutoBase(product)
+  const salvarProduto = async (product: Product, imagem?: Blob) => {
+    // Se a API recusar, o erro volta para o formulário, que continua aberto.
+    await salvarProdutoBase(product, imagem)
     setProductModalOpen(false)
     setEditingProduct(null)
   }

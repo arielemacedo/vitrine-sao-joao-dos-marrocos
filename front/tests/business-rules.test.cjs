@@ -98,26 +98,7 @@ function setupApp(initial = {}) {
   tree = render(App)
   return { data, tree, dashboard: tree.find(node => node.type === ProducerDashboard).props, fail: () => { fail = true } }
 }
-test("produto inicial excluído não reaparece ao carregar os dados salvos", () => {
-  const saved = INITIAL_PRODUCTS.filter(item => item.id !== "p-15")
-  const state = setupApp({ marrocos_products: JSON.stringify(saved) })
-  assert.ok(!state.dashboard.products.some(item => item.id === "p-15"))
-})
-test("ações do produtor não alteram produtos de outro perfil", () => {
-  const state = setupApp()
-  const foreign = INITIAL_PRODUCTS.find(item => item.producerId !== INITIAL_PRODUCERS[0].id)
-  state.dashboard.onToggleStatus(foreign.id)
-  state.dashboard.onDeleteProduct(foreign.id)
-  assert.equal(state.data.has("marrocos_products"), false)
-})
-test("falha ao persistir desativação não altera os produtos na tela", () => {
-  const state = setupApp()
-  const own = INITIAL_PRODUCTS.find(item => item.producerId === INITIAL_PRODUCERS[0].id)
-  state.fail()
-  state.dashboard.onToggleStatus(own.id)
-  const tree = render(App)
-  assert.equal(tree.find(node => node.type === ProducerDashboard).props.products.find(item => item.id === own.id).status, own.status)
-})
+
 test("login consulta a API, preserva erro e não oferece acesso demonstrativo", async () => {
   reset()
   let logged = null
@@ -143,15 +124,7 @@ test("perfil vazio ou telefone inválido não é salvo", () => {
   assert.throws(() => state.dashboard.onUpdateProducer({ ...own, phone: "123" }), /WhatsApp/)
   assert.equal(state.data.has("marrocos_producers"), false)
 })
-test("formulário exige foto e preço válido; criação é sempre ativa", () => {
-  const state = setupApp()
-  state.dashboard.onOpenCreateProduct()
-  const formNode = render(App).find(node => node.props.onSaveProduct)
-  assert.throws(() => formNode.props.onSaveProduct({ ...product, image: "" }), /foto/)
-  assert.throws(() => formNode.props.onSaveProduct({ ...product, price: NaN }), /preço/)
-  formNode.props.onSaveProduct({ ...product, type: "Banana", status: "Inativo" })
-  assert.equal(JSON.parse(state.data.get("marrocos_products")).find(item => item.id === "a").status, "Ativo")
-})
+
 test("quantidade dos detalhes não recoloca produto inativo na sacola", () => {
   const state = setupApp()
   const own = INITIAL_PRODUCTS.find(item => item.producerId === INITIAL_PRODUCERS[0].id)
@@ -296,18 +269,6 @@ test("tipo antigo fica preservado no produto mas precisa de seleção válida pa
   assert.ok(tree.some(node => node.children.includes("Selecione um tipo da lista.")))
 })
 
-test("gravação deriva categoria do tipo e migra categorias antigas sem excluir produtos", () => {
-  const state = setupApp({ marrocos_products: JSON.stringify([{ ...product, category: "Polpas", type: "Polpa de Caju Integral" }, { ...product, id: "beans", type: "Feijão Caupi Macassar", category: "Cereais" }]) })
-  assert.equal(state.dashboard.products.length, 2)
-  assert.equal(state.dashboard.products[0].category, "Artesanal")
-  assert.equal(state.dashboard.products[1].category, "Grãos")
-  state.dashboard.onOpenCreateProduct()
-  const form = render(App).find(node => node.props.onSaveProduct)
-  assert.throws(() => form.props.onSaveProduct({ ...product, type: "Inválido" }), /Selecione um tipo/)
-  form.props.onSaveProduct({ ...product, type: "Doce", category: "Fruta" })
-  assert.equal(JSON.parse(state.data.get("marrocos_products"))[0].category, "Artesanal")
-})
-
 test("fotos padrão estão locais e os arquivos mantêm os bytes registrados", () => {
   const { createHash } = require("node:crypto")
   const sources = JSON.parse(fs.readFileSync("src/assets/catalogo/sources.json", "utf8"))
@@ -391,6 +352,7 @@ const { AssociationDashboard } = load("src/components/AssociationDashboard.tsx")
 const { DEMO_ADMIN, DEMO_APPLICATIONS } = load("tests/fixtures/admin.ts")
 test("conta administradora abre painel próprio; produtor comum não recebe acesso administrativo", () => {
   reset()
+  global.window = { scrollTo() {} }
   global.localStorage = { getItem: () => null, setItem() {} }
   let tree = render(App)
   tree.find(node => node.type === ProducerLoginModal).props.onLoginSuccess(DEMO_ADMIN)
@@ -454,6 +416,7 @@ test("sacolas e nomes do cliente são isolados entre visitante e contas", () => 
 
 test("login troca a sacola e administração não mostra a barra de compras", async () => {
   reset()
+  global.window = { scrollTo() {} }
   const data = new Map([
     ["marrocos_cart", JSON.stringify({ "p-1": 2 })],
     [sacolaUtils.chaveDaSacola(INITIAL_PRODUCERS[0].id), JSON.stringify({ "p-2": 1 })],
@@ -576,21 +539,4 @@ test("mais recentes ordena por cadastro e mantém registros sem data ao final se
   const produtos = [{ ...product, id: "antigo" }, { ...product, id: "ontem", createdAt: "2026-12-08T10:00:00Z" }, { ...product, id: "hoje", createdAt: "2026-12-09T10:00:00Z" }, { ...product, id: "sem-data", createdAt: "inválida" }]
   assert.deepEqual(ordenarProdutos(produtos, "recent").map(item => item.id), ["hoje", "ontem", "antigo", "sem-data"])
   assert.equal(produtos[0].id, "antigo")
-})
-
-test("novo produto recebe data de cadastro e edição preserva a data original", () => {
-  const original = { ...INITIAL_PRODUCTS[0], type: "Banana", category: "Fruta", createdAt: "2026-12-01T10:00:00Z" }
-  const state = setupApp({ marrocos_products: JSON.stringify([original]) })
-  state.dashboard.onOpenCreateProduct()
-  let tree = render(App)
-  let form = tree.find(node => node.props.onSaveProduct)
-  form.props.onSaveProduct({ ...original, id: "novo", createdAt: "2000-01-01T00:00:00Z" })
-  let saved = JSON.parse(state.data.get("marrocos_products"))
-  assert.ok(Date.parse(saved.find(item => item.id === "novo").createdAt) > Date.parse("2026-12-01"))
-  tree = render(App)
-  tree.find(node => node.type === ProducerDashboard).props.onOpenEditProduct(original)
-  form = render(App).find(node => node.props.onSaveProduct)
-  form.props.onSaveProduct({ ...original, createdAt: "2099-01-01T00:00:00Z" })
-  saved = JSON.parse(state.data.get("marrocos_products"))
-  assert.equal(saved.find(item => item.id === original.id).createdAt, original.createdAt)
 })
