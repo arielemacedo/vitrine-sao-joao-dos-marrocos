@@ -1,45 +1,8 @@
-import { Product, Producer } from "../types"
+import { Producer } from "../types"
 
-import { INITIAL_PRODUCTS, INITIAL_PRODUCERS } from "./mockData"
-
-import { obterCategoriaDoTipo } from "./tiposProduto"
+import { INITIAL_PRODUCERS } from "./mockData"
 
 import { localCatalogImage } from "./catalogImages"
-
-const LEGACY_DEFAULT_IMAGES: Record<string, string> = {
-  "p-1":
-    "https://images.unsplash.com/photo-1524179091875-bf99a9a6fa57?auto=format&fit=crop&w=800&q=80",
-
-  "p-4":
-    "https://images.unsplash.com/photo-1588879462716-16057ceec585?auto=format&fit=crop&w=800&q=80",
-
-  "p-6":
-    "https://images.unsplash.com/photo-1550258987-190a2d41a8ba?auto=format&fit=crop&w=800&q=80",
-
-  "p-7":
-    "https://images.unsplash.com/photo-1617112848923-cc2234396a8d?auto=format&fit=crop&w=800&q=80",
-
-  "p-8":
-    "https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?auto=format&fit=crop&w=800&q=80",
-
-  "p-9":
-    "https://images.unsplash.com/photo-1582293041079-7814c2f12063?auto=format&fit=crop&w=800&q=80",
-
-  "p-10":
-    "https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=800&q=80",
-
-  "p-11":
-    "https://images.unsplash.com/photo-1613478223719-2ab802602423?auto=format&fit=crop&w=800&q=80",
-
-  "p-12":
-    "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80",
-
-  "p-13":
-    "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=800&q=80",
-
-  "p-14":
-    "https://images.unsplash.com/photo-1627483262268-9c2b5b2834b5?auto=format&fit=crop&w=800&q=80",
-}
 
 const LEGACY_PRODUCER_AVATARS: Record<string, string[]> = {
   "prod-1": [
@@ -67,79 +30,8 @@ const LEGACY_PRODUCER_AVATARS: Record<string, string[]> = {
   ],
 }
 
-export function salvarProdutos(products: Product[]): void {
-  localStorage.setItem("marrocos_products", JSON.stringify(products))
-}
-
 export function salvarProdutores(producers: Producer[]): void {
   localStorage.setItem("marrocos_producers", JSON.stringify(producers))
-}
-
-export function carregarProdutos(): Product[] {
-  try {
-    const saved = localStorage.getItem("marrocos_products")
-
-    if (!saved) return INITIAL_PRODUCTS
-
-    let migrated = false
-
-    const products = (JSON.parse(saved) as Product[]).map((product) => {
-      // Migra apenas categorias; preserva os produtos e tipos antigos.
-
-      const category =
-        obterCategoriaDoTipo(product.type) ||
-        (["Doces", "Polpas"].includes(product.category)
-          ? "Artesanal"
-          : product.type.toLocaleLowerCase("pt-BR").startsWith("feijão")
-            ? "Grãos"
-            : product.category)
-
-      if (category !== product.category) {
-        migrated = true
-        product = { ...product, category }
-      }
-
-      const initialProduct = INITIAL_PRODUCTS.find(
-        (initial) => initial.id === product.id,
-      )
-
-      if (
-        initialProduct &&
-        LEGACY_DEFAULT_IMAGES[product.id] === product.image
-      ) {
-        migrated = true
-
-        return {
-          ...product,
-
-          image: initialProduct.image,
-
-          imageAttribution: initialProduct.imageAttribution,
-        }
-      }
-
-      const image = localCatalogImage(product.image)
-
-      if (image !== product.image) {
-        migrated = true
-        return { ...product, image }
-      }
-
-      return product
-    })
-
-    if (migrated) {
-      try {
-        localStorage.setItem("marrocos_products", JSON.stringify(products))
-      } catch {
-        /* Mantém os dados carregados se o armazenamento estiver cheio. */
-      }
-    }
-
-    return products
-  } catch {
-    return INITIAL_PRODUCTS
-  }
 }
 
 export function carregarProdutores(): Producer[] {
