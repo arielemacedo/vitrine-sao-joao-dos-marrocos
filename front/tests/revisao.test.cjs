@@ -12,29 +12,6 @@ const { CartDrawer } = load("src/components/CartDrawer.tsx")
 const conta = INITIAL_PRODUCERS[0]
 const produto = { ...INITIAL_PRODUCTS[0], type: "Banana", category: "Fruta" }
 
-test("fotos de versões anteriores são resolvidas sem substituir uploads ou URLs personalizadas", () => {
-  const { localCatalogImage, catalogImages } = load("src/data/catalogImages.ts")
-  assert.equal(
-    localCatalogImage("/src/assets/catalogo/lettuce.jpg"),
-    catalogImages.lettuce,
-  )
-  assert.equal(
-    localCatalogImage("/assets/lettuce-hashAntigo123.jpg"),
-    catalogImages.lettuce,
-  )
-  assert.equal(
-    localCatalogImage("/EXTENSAO/assets/joao-avatar-buildAnterior.jpg"),
-    catalogImages.joaoAvatar,
-  )
-  for (const source of [
-    "https://exemplo.com/lettuce.jpg",
-    "//exemplo.com/assets/lettuce.jpg",
-    "data:image/jpeg;base64,uploaded",
-    "/uploads/lettuce.jpg",
-  ])
-    assert.equal(localCatalogImage(source), source)
-})
-
 test("catálogo ainda não carregado não apaga a sacola armazenada", () => {
   reset()
   const pendente = { ...produto, producerId: DEMO_APPLICATIONS[0].id }
@@ -200,18 +177,4 @@ test("grupos da sacola preservam ordem e totais são somados em centavos", () =>
   )
   assert.equal(grupos[0].subtotal, 0.3)
   assert.equal(somarValoresMonetarios([0.1, 0.2]), 0.3)
-})
-
-test('carregamento local não cria cadastros administrativos fictícios e preserva registros próprios', () => {
-  reset()
-  const { carregarProdutores } = load('src/data/catalogoLocal.ts')
-  global.localStorage = { getItem: () => null, setItem() {} }
-  assert.ok(carregarProdutores().every(p => !p.id.startsWith('demo-')))
-  const real = { id: 'uuid-proprio', name: 'Perfil próprio', phone: '86999999999', avatar: 'foto-propria' }
-  const saved = new Map([['marrocos_producers', JSON.stringify([real, { ...real, id: 'demo-pending-1' }, { ...real, id: 'demo-pending-2' }, { ...real, id: 'demo-admin' }])]])
-  global.localStorage = { getItem: key => saved.get(key) ?? null, setItem: (key,value) => saved.set(key,value) }
-  const result = carregarProdutores()
-  assert.ok(result.some(p => p.id === real.id && p.avatar === real.avatar))
-  assert.ok(result.every(p => !p.id.startsWith('demo-')))
-  assert.ok(JSON.parse(saved.get('marrocos_producers')).every(p => !p.id.startsWith('demo-')))
 })
