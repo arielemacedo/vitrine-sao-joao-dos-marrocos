@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Producer, Product, ProductStatus } from "../types";
-import {
-  carregarProdutores,
-  salvarProdutores,
-} from "../data/catalogoLocal";
 import { obterCategoriaDoTipo } from "../data/tiposProduto";
 import {
   contaProdutoraAutorizada,
@@ -26,26 +22,31 @@ import {
   excluirProdutoApi,
   listarMeusProdutos,
 } from "../services/produtos";
+import {
+  atualizarMeuPerfil,
+  removerMinhaFoto,
+  trocarMinhaFoto,
+  trocarMinhaSenha,
+} from "../services/perfil";
 
-// Chave usada quando os produtos eram salvos só no navegador.
-const CHAVE_PRODUTOS_LOCAIS = "marrocos_products";
+// Chaves usadas quando produtos e produtores eram salvos só no navegador.
+const CHAVES_LOCAIS_ANTIGAS = ["marrocos_products", "marrocos_producers"];
 
 interface UseCatalogoManagerOptions {
   onToast: (message: string) => void;
   onAccountSwitch: (contaId: string | null) => void;
   onRemoveFromCart: (productId: string) => void;
-  /** Chamado depois de qualquer mudança nos produtos, para a vitrine refletir a API. */
-  onProdutosAlterados?: () => void;
+  /** Chamado depois de mudanças em produtos ou no perfil, para a vitrine refletir a API. */
+  onVitrineAlterada?: () => void;
 }
 
 export function useCatalogoManager({
   onToast,
   onAccountSwitch,
   onRemoveFromCart,
-  onProdutosAlterados,
+  onVitrineAlterada,
 }: UseCatalogoManagerOptions) {
-  // Perfil ainda é local (próxima etapa); produtos do painel vêm de /meus-produtos.
-  const [producers, setProducers] = useState<Producer[]>(carregarProdutores);
+  // Perfil vem de /meu-perfil e produtos do painel vêm de /meus-produtos.
   const [products, setProducts] = useState<Product[]>([]);
   const [carregandoProdutos, setCarregandoProdutos] = useState(false);
   const [erroProdutos, setErroProdutos] = useState("");
@@ -92,11 +93,13 @@ export function useCatalogoManager({
   }, [authenticatedProducer?.id, authenticatedProducer?.admin, revisaoAdmin])
 
   useEffect(() => {
-    // Produtos antigos do modo demonstração não são mais usados.
-    try {
-      localStorage.removeItem(CHAVE_PRODUTOS_LOCAIS);
-    } catch {
-      /* Armazenamento indisponível: nada a limpar. */
+    // Dados antigos do modo demonstração não são mais usados.
+    for (const chave of CHAVES_LOCAIS_ANTIGAS) {
+      try {
+        localStorage.removeItem(chave);
+      } catch {
+        /* Armazenamento indisponível: nada a limpar. */
+      }
     }
   }, []);
 
@@ -144,18 +147,6 @@ export function useCatalogoManager({
     }
   }
 
-  const salvarProdutoresLocalmente = (
-    nextProducers: Producer[],
-    errorMessage: string,
-  ) => {
-    try {
-      salvarProdutores(nextProducers);
-    } catch {
-      throw new Error(errorMessage);
-    }
-    setProducers(nextProducers);
-  };
-
   const entrarNaConta = (producer: Producer): boolean => {
     onAccountSwitch(producer.id);
     setAuthenticatedProducer(producer);
@@ -197,36 +188,66 @@ const sairDaConta = async () => {
     );
   };
 
-  const atualizarPerfil = (updated: Producer) => {
+  const exigirContaProdutora = (id?: string) => {
     if (
       !contaProdutoraAutorizada(authenticatedProducer) ||
-      updated.id !== authenticatedProducer.id
+      (id !== undefined && id !== authenticatedProducer.id)
     ) {
       throw new Error(
         "Entre com o perfil deste produtor para editar seus dados.",
       );
     }
+    return authenticatedProducer;
+  };
 
-    if (!updated.name.trim()) throw new Error("Informe o nome do produtor.");
+  /** Aplica o perfil devolvido pela API, se a mesma conta ainda estiver aberta. */
+  const aplicarPerfil = (perfil: Producer) => {
+    setAuthenticatedProducer((atual) =>
+      atual?.id === perfil.id ? perfil : atual,
+    );
+    onVitrineAlterada?.();
+  };
 
-    const nextProducer = {
-      ...authenticatedProducer,
-      name: updated.name.trim(),
-      phone: normalizarTelefone(updated.phone).slice(2),
+  const atualizarPerfil = async (updated: Producer) => {
+    exigirContaProdutora(updated.id);
+
+    const nome = updated.name.trim();
+    if (!nome) throw new Error("Informe o nome do produtor.");
+
+    // Só nome, telefone e bio são enviados; permissões e e-mail nunca saem do front.
+    const perfil = await atualizarMeuPerfil({
+      nome,
+      telefone: normalizarTelefone(updated.phone).slice(2),
       bio: updated.bio,
-    };
+    });
 
-    const nextProducers = producers.map((producer) =>
-      producer.id === updated.id ? nextProducer : producer,
-    );
-
-    salvarProdutoresLocalmente(
-      nextProducers,
-      "Não foi possível salvar o perfil. O armazenamento do navegador pode estar cheio.",
-    );
-
-    setAuthenticatedProducer(nextProducer);
+    aplicarPerfil(perfil);
     onToast("Perfil atualizado com sucesso!");
+  };
+
+  const trocarFotoPerfil = async (foto: Blob) => {
+    exigirContaProdutora();
+    aplicarPerfil(await trocarMinhaFoto(foto));
+    onToast("Foto do perfil atualizada!");
+  };
+
+  const removerFotoPerfil = async () => {
+    exigirContaProdutora();
+    aplicarPerfil(await removerMinhaFoto());
+    onToast("Foto do perfil removida.");
+  };
+
+  const trocarSenha = async (senhaAtual: string, novaSenha: string) => {
+    exigirContaProdutora();
+    if (!senhaAtual) throw new Error("Informe a senha atual.");
+    if (novaSenha.length < 8 || novaSenha.length > 72) {
+      throw new Error("A nova senha deve ter de 8 a 72 caracteres.");
+    }
+    if (novaSenha === senhaAtual) {
+      throw new Error("A nova senha deve ser diferente da atual.");
+    }
+    await trocarMinhaSenha(senhaAtual, novaSenha);
+    onToast("Senha alterada com sucesso!");
   };
 
   const produtoDaConta = (produtoId: string) =>
@@ -248,7 +269,7 @@ const sairDaConta = async () => {
         setProducts((atual) =>
           atual.map((item) => (item.id === productId ? atualizado : item)),
         );
-        onProdutosAlterados?.();
+        onVitrineAlterada?.();
         onToast(`Produto agora está ${atualizado.status.toLowerCase()} na vitrine.`);
       } catch (error) {
         onToast((error as Error).message);
@@ -264,7 +285,7 @@ const sairDaConta = async () => {
         await excluirProdutoApi(productId);
         setProducts((atual) => atual.filter((item) => item.id !== productId));
         onRemoveFromCart(productId);
-        onProdutosAlterados?.();
+        onVitrineAlterada?.();
         onToast("Produto excluído.");
       } catch (error) {
         onToast((error as Error).message);
@@ -332,7 +353,7 @@ const sairDaConta = async () => {
         : [salvo, ...atual],
     );
 
-    onProdutosAlterados?.();
+    onVitrineAlterada?.();
 
     onToast(
       exists
@@ -343,7 +364,6 @@ const sairDaConta = async () => {
 
   return {
     produtoresAdmin, carregandoAdmin, erroAdmin, recarregarAdmin,
-    producers,
     products,
     carregandoProdutos,
     erroProdutos,
@@ -353,6 +373,9 @@ const sairDaConta = async () => {
     sairDaConta,
     aprovarCadastro,
     atualizarPerfil,
+    trocarFotoPerfil,
+    removerFotoPerfil,
+    trocarSenha,
     alternarSituacaoProduto,
     excluirProduto,
     salvarProduto,

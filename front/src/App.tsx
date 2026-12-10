@@ -90,7 +90,7 @@ export default function App() {
     onToast: showToast,
     onAccountSwitch: (contaId) => trocarSacolaRef(contaId),
     onRemoveFromCart: (productId) => removerItemRef(productId),
-    onProdutosAlterados: () => recarregarCatalogoRef(),
+    onVitrineAlterada: () => recarregarCatalogoRef(),
   })
 
   const {

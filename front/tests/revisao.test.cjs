@@ -35,37 +35,6 @@ test("fotos de versões anteriores são resolvidas sem substituir uploads ou URL
     assert.equal(localCatalogImage(source), source)
 })
 
-test("edição do perfil preserva permissões, e-mail e credenciais da conta", () => {
-  reset()
-  const data = new Map()
-  global.localStorage = {
-    getItem: () => null,
-    setItem: (key, value) => data.set(key, value),
-  }
-  global.window = { scrollTo() {} }
-  let tree = render(App)
-  tree
-    .find((node) => node.type === ProducerLoginModal)
-    .props.onLoginSuccess(conta)
-  tree = render(App)
-  tree
-    .find((node) => node.type === ProducerDashboard)
-    .props.onUpdateProducer({
-      ...conta,
-      name: "Nome atualizado",
-      admin: true,
-      authorized: false,
-      email: "outro@example.com",
-      password: "alterada",
-    })
-  const saved = JSON.parse(data.get("marrocos_producers")).find(
-    (item) => item.id === conta.id,
-  )
-  assert.equal(saved.name, "Nome atualizado")
-  for (const key of ["admin", "authorized", "email", "password"])
-    assert.equal(saved[key], conta[key])
-})
-
 test("catálogo ainda não carregado não apaga a sacola armazenada", () => {
   reset()
   const pendente = { ...produto, producerId: DEMO_APPLICATIONS[0].id }
