@@ -85,7 +85,19 @@ export function cadastrarProdutor(dados: DadosCadastro) {
   })
 }
 
-export async function chamarApiAutenticada<T>(caminho: string, opcoes: RequestInit = {}): Promise<T> {
+export interface OpcoesChamadaAutenticada {
+  /**
+   * Identifica respostas 401 que são do próprio pedido (ex.: "Senha atual incorreta")
+   * e não de sessão expirada: nesses casos não há renovação nem encerramento da sessão.
+   */
+  erroDoPedido?: (erro: ErroApi) => boolean
+}
+
+export async function chamarApiAutenticada<T>(
+  caminho: string,
+  opcoes: RequestInit = {},
+  { erroDoPedido }: OpcoesChamadaAutenticada = {},
+): Promise<T> {
   const inicial = carregarSessao()
   if (!inicial) throw new ErroApi("Entre na sua conta novamente.", 401)
   const mesmaConta = () => carregarSessao()?.idSessao === inicial.idSessao
@@ -99,7 +111,7 @@ export async function chamarApiAutenticada<T>(caminho: string, opcoes: RequestIn
   try {
     return await enviar()
   } catch (erro) {
-    if (!(erro instanceof ErroApi) || erro.status !== 401) throw erro
+    if (!(erro instanceof ErroApi) || erro.status !== 401 || erroDoPedido?.(erro)) throw erro
   }
   try {
     if (!mesmaConta()) throw new Error("A sessão mudou. Tente novamente.")
@@ -107,7 +119,7 @@ export async function chamarApiAutenticada<T>(caminho: string, opcoes: RequestIn
     if (carregarSessao()?.tokenAcesso === inicial.tokenAcesso) await renovarSessao()
     return await enviar()
   } catch (erro) {
-    if (erro instanceof ErroApi && erro.status === 401 && mesmaConta()) invalidarSessao()
+    if (erro instanceof ErroApi && erro.status === 401 && !erroDoPedido?.(erro) && mesmaConta()) invalidarSessao()
     throw erro
   }
 }
