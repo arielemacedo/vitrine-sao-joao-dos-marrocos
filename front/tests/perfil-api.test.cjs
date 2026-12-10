@@ -161,3 +161,78 @@ test('nova senha curta ou igual à atual é recusada sem chamar a API', async ()
   assert.equal(naoGet(ctx).length, 0)
   sair()
 })
+
+test('painel: confirmação diferente não envia; erro da API mantém o formulário de senha aberto', async () => {
+  reset()
+  const enviados = []
+  let falhar = false
+  const props = { currentProducer: conta, products: [], onUpdateProducer() {}, onChangePassword: async (atual, nova) => { enviados.push([atual, nova]); if (falhar) throw new Error('Senha atual incorreta') }, onToggleStatus() {}, onDeleteProduct() {}, onOpenCreateProduct() {}, onOpenEditProduct() {}, onLogout() {}, onViewShowcase() {} }
+  let tree = render(ProducerDashboard, props)
+  // O botão de senha fica dentro do "Editar perfil", não no cabeçalho.
+  assert.ok(!tree.some(n => n.props.className?.includes('producer-password-edit')))
+  tree.find(n => n.props.className?.includes('producer-profile-edit')).props.onClick()
+  render(ProducerDashboard, props).find(n => n.props.className?.includes('producer-password-edit')).props.onClick()
+  tree = render(ProducerDashboard, props)
+  assert.ok(!tree.some(n => n.props.id === 'profile-photo'))
+  const preencher = valores => {
+    for (const [id, value] of Object.entries(valores)) render(ProducerDashboard, props).find(n => n.props.id === id).props.onChange({ target: { value } })
+  }
+  const enviar = () => render(ProducerDashboard, props).find(n => n.type === 'form').props.onSubmit({ preventDefault() {} })
+  preencher({ 'senha-atual': 'SenhaAtual1', 'senha-nova': 'SenhaNova12', 'senha-confirmar': 'Diferente12' })
+  await enviar()
+  assert.equal(enviados.length, 0)
+  assert.ok(render(ProducerDashboard, props).some(n => n.props.role === 'alert' && n.children.includes('A confirmação não é igual à nova senha.')))
+
+  falhar = true
+  preencher({ 'senha-confirmar': 'SenhaNova12' })
+  await enviar()
+  assert.deepEqual(enviados, [['SenhaAtual1', 'SenhaNova12']])
+  tree = render(ProducerDashboard, props)
+  assert.ok(tree.some(n => n.props.id === 'senha-atual'))
+  assert.ok(tree.some(n => n.props.role === 'alert' && n.children.includes('Senha atual incorreta')))
+
+  falhar = false
+  await enviar()
+  assert.ok(!render(ProducerDashboard, props).some(n => n.props.id === 'senha-atual'))
+})
+
+test('painel sem ações de foto e senha não mostra esses controles', () => {
+  reset()
+  const props = { currentProducer: conta, products: [], onUpdateProducer() {}, onToggleStatus() {}, onDeleteProduct() {}, onOpenCreateProduct() {}, onOpenEditProduct() {}, onLogout() {}, onViewShowcase() {} }
+  let tree = render(ProducerDashboard, props)
+  tree.find(n => n.props.className?.includes('producer-profile-edit')).props.onClick()
+  tree = render(ProducerDashboard, props)
+  assert.ok(!tree.some(n => n.props.className?.includes('producer-password-edit')))
+  assert.ok(!tree.some(n => n.props.id === 'profile-photo'))
+})
+
+test('painel: foto é trocada pelo menu do avatar e não aparece dentro do "Editar perfil"', async () => {
+  reset()
+  let confirmar = false
+  global.window = { confirm: () => confirmar }
+  let removidas = 0
+  const props = { currentProducer: conta, products: [], onUpdateProducer() {}, onChangePhoto: async () => {}, onRemovePhoto: async () => { removidas++; throw new Error('Falha ao remover') }, onChangePassword: async () => {}, onToggleStatus() {}, onDeleteProduct() {}, onOpenCreateProduct() {}, onOpenEditProduct() {}, onLogout() {}, onViewShowcase() {} }
+  let tree = render(ProducerDashboard, props)
+  assert.ok(!tree.some(n => n.props.id === 'profile-photo'))
+  tree.find(n => n.props.className?.includes('producer-profile-edit')).props.onClick()
+  tree = render(ProducerDashboard, props)
+  assert.ok(!tree.some(n => n.props.id === 'profile-photo'))
+  assert.ok(tree.some(n => n.props.className?.includes('producer-password-edit')))
+
+  reset()
+  global.window = { confirm: () => confirmar }
+  tree = render(ProducerDashboard, props)
+  tree.find(n => n.props.className?.includes('producer-photo-button')).props.onClick()
+  tree = render(ProducerDashboard, props)
+  assert.ok(tree.some(n => n.props.id === 'profile-photo'))
+  tree.find(n => n.props.className?.includes('producer-photo-remove')).props.onClick()
+  assert.equal(removidas, 0)
+  render(ProducerDashboard, props).find(n => n.props.className?.includes('producer-photo-button')).props.onClick()
+  confirmar = true
+  render(ProducerDashboard, props).find(n => n.props.className?.includes('producer-photo-remove')).props.onClick()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(removidas, 1)
+  tree = render(ProducerDashboard, props)
+  assert.ok(!tree.some(n => n.props.id === 'profile-photo'))
+  assert.ok(tree.some(n => n.props.role === 'alert' && n.children.includes('Falha ao remover')))
+})

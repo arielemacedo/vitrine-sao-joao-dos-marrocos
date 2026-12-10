@@ -6,6 +6,8 @@ import { Producer, Product } from "../types"
 
 import { formatUnit, formatCurrency } from "../utils/format"
 
+import { readProductImage } from "../utils/productImage"
+
 import {
   Plus,
   Edit3,
@@ -18,6 +20,9 @@ import {
   XCircle,
   Check,
   X,
+  KeyRound,
+  Upload,
+  Camera,
 } from "lucide-react"
 
 interface ProducerDashboardProps {
@@ -32,6 +37,12 @@ interface ProducerDashboardProps {
   onRetryProducts?: () => void
 
   onUpdateProducer: (updated: Producer) => void | Promise<void>
+
+  onChangePhoto?: (foto: Blob) => Promise<void>
+
+  onRemovePhoto?: () => Promise<void>
+
+  onChangePassword?: (senhaAtual: string, novaSenha: string) => Promise<void>
 
   onToggleStatus: (productId: string) => void | Promise<void>
 
@@ -58,6 +69,12 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
   onRetryProducts,
 
   onUpdateProducer,
+
+  onChangePhoto,
+
+  onRemovePhoto,
+
+  onChangePassword,
 
   onToggleStatus,
 
@@ -91,16 +108,128 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
 
   const [profileBio, setProfileBio] = useState(currentProducer.bio || "")
 
-  const [profileSavedToast, setProfileSavedToast] = useState(false)
-
   const [profileError, setProfileError] = useState("")
 
   const [salvandoPerfil, setSalvandoPerfil] = useState(false)
 
   const salvamentoEmAndamento = useRef(false)
 
+  // Foto do perfil (RF10): troca e remoção são salvas na hora, separadas dos dados.
+  const [fotoEmAndamento, setFotoEmAndamento] = useState(false)
+
+  const [photoError, setPhotoError] = useState("")
+
+  const [menuFotoAberto, setMenuFotoAberto] = useState(false)
+
+  // Troca de senha (RF10)
+  const [isChangingPassword, setIsChangingPassword] = useState(false)
+
+  const [senhaAtual, setSenhaAtual] = useState("")
+
+  const [novaSenha, setNovaSenha] = useState("")
+
+  const [confirmarSenha, setConfirmarSenha] = useState("")
+
+  const [passwordError, setPasswordError] = useState("")
+
+  const [salvandoSenha, setSalvandoSenha] = useState(false)
+
   const fecharEdicaoPerfil = () => {
     if (!salvamentoEmAndamento.current) setIsEditingProfile(false)
+  }
+
+  const executarAcaoFoto = async (acao: () => Promise<void>) => {
+    if (fotoEmAndamento) return
+
+    setMenuFotoAberto(false)
+
+    setFotoEmAndamento(true)
+
+    setPhotoError("")
+
+    try {
+      await acao()
+    } catch (error) {
+      setPhotoError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível atualizar a foto.",
+      )
+    } finally {
+      setFotoEmAndamento(false)
+    }
+  }
+
+  const handlePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+
+    event.target.value = ""
+
+    if (!file || !onChangePhoto) return
+
+    void executarAcaoFoto(async () => onChangePhoto(await readProductImage(file)))
+  }
+
+  const handleRemovePhoto = () => {
+    if (!onRemovePhoto) return
+
+    setMenuFotoAberto(false)
+
+    if (!window.confirm("Remover sua foto e voltar para a foto padrão?")) return
+
+    void executarAcaoFoto(onRemovePhoto)
+  }
+
+  const openPasswordEditor = () => {
+    if (salvamentoEmAndamento.current) return
+
+    setIsEditingProfile(false)
+
+    setSenhaAtual("")
+
+    setNovaSenha("")
+
+    setConfirmarSenha("")
+
+    setPasswordError("")
+
+    setIsChangingPassword(true)
+  }
+
+  const fecharTrocaSenha = () => {
+    if (!salvandoSenha) setIsChangingPassword(false)
+  }
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (salvandoSenha || !onChangePassword) return
+
+    if (novaSenha !== confirmarSenha) {
+      setPasswordError("A confirmação não é igual à nova senha.")
+
+      return
+    }
+
+    setSalvandoSenha(true)
+
+    setPasswordError("")
+
+    try {
+      await onChangePassword(senhaAtual, novaSenha)
+    } catch (error) {
+      setPasswordError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível alterar a senha.",
+      )
+
+      return
+    } finally {
+      setSalvandoSenha(false)
+    }
+
+    setIsChangingPassword(false)
   }
 
   const openProfileEditor = () => {
@@ -152,11 +281,8 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
       setSalvandoPerfil(false)
     }
 
+    // O aviso de sucesso aparece no topo da página (onToast do App).
     setIsEditingProfile(false)
-
-    setProfileSavedToast(true)
-
-    setTimeout(() => setProfileSavedToast(false), 3000)
   }
 
   return (
@@ -199,11 +325,78 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
         <div className="shell">
           <div className="producer-profile-row flex items-center justify-between gap-3 sm:gap-6">
             <div className="producer-profile-summary flex min-w-0 flex-1 items-center gap-3 text-left sm:gap-5">
-              <img
-                src={currentProducer.avatar}
-                alt={currentProducer.name}
-                className="h-16 w-16 shrink-0 rounded-full object-cover border-4 border-white shadow-md sm:h-20 sm:w-20"
-              />
+              {onChangePhoto || onRemovePhoto ? (
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setMenuFotoAberto((aberto) => !aberto)}
+                    disabled={fotoEmAndamento}
+                    aria-label="Alterar foto do perfil"
+                    aria-haspopup="menu"
+                    aria-expanded={menuFotoAberto}
+                    aria-busy={fotoEmAndamento}
+                    className="producer-photo-button relative block rounded-full cursor-pointer disabled:cursor-wait"
+                  >
+                    <img
+                      src={currentProducer.avatar}
+                      alt={currentProducer.name}
+                      className={`h-16 w-16 shrink-0 rounded-full object-cover border-4 border-white shadow-md sm:h-20 sm:w-20 ${
+                        fotoEmAndamento ? "opacity-60" : ""
+                      }`}
+                    />
+                    <span className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#173f2a] text-white shadow">
+                      <Camera size={14} aria-hidden="true" />
+                    </span>
+                  </button>
+
+                  {menuFotoAberto && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-20"
+                        onClick={() => setMenuFotoAberto(false)}
+                      />
+                      <div
+                        role="menu"
+                        className="absolute left-0 top-full z-30 mt-2 w-44 overflow-hidden rounded-lg border border-[#dfe4dc] bg-white text-sm text-[#18231d] shadow-lg"
+                      >
+                        {onChangePhoto && (
+                          <label
+                            role="menuitem"
+                            className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 hover:bg-[#f0f5ed] focus-within:bg-[#f0f5ed]"
+                          >
+                            <Upload size={15} aria-hidden="true" className="text-[#173f2a]" />
+                            Trocar foto
+                            <input
+                              id="profile-photo"
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              onChange={handlePhotoChange}
+                              className="sr-only"
+                            />
+                          </label>
+                        )}
+                        {onRemovePhoto && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={handleRemovePhoto}
+                            className="producer-photo-remove flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 size={15} aria-hidden="true" />
+                            Remover foto
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <img
+                  src={currentProducer.avatar}
+                  alt={currentProducer.name}
+                  className="h-16 w-16 shrink-0 rounded-full object-cover border-4 border-white shadow-md sm:h-20 sm:w-20"
+                />
+              )}
               <div className="min-w-0">
                 <h1 className="break-words font-serif text-xl font-bold leading-tight text-[#0b2d1d] [overflow-wrap:anywhere] sm:text-2xl md:text-3xl">
                   {currentProducer.name}
@@ -229,14 +422,21 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
             </div>
           </div>
 
-          {profileSavedToast && (
-            <div className="mt-4 p-3 bg-green-50 border border-green-200 text-green-800 text-xs rounded-lg flex items-center gap-2">
-              <CheckCircle2 size={16} className="text-green-600" />
-              <span>
-                Seus dados de perfil e WhatsApp foram atualizados com sucesso!
-              </span>
+          {fotoEmAndamento && (
+            <p role="status" className="mt-4 text-xs text-[#677269]">
+              Salvando foto…
+            </p>
+          )}
+
+          {photoError && (
+            <div
+              role="alert"
+              className="mt-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg"
+            >
+              {photoError}
             </div>
           )}
+
         </div>
       </section>
 
@@ -552,6 +752,119 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
                 >
                   <Check size={14} />
                   <span>Salvar Dados</span>
+                </button>
+              </div>
+            </form>
+
+            {onChangePassword && (
+              <div className="mx-6 mb-6 border-t border-[#dfe4dc] pt-4">
+                <button
+                  type="button"
+                  onClick={openPasswordEditor}
+                  disabled={salvandoPerfil}
+                  className="producer-password-edit button button-ghost button-sm w-full"
+                >
+                  <KeyRound size={15} aria-hidden="true" />
+                  Alterar senha
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal para trocar a senha (RF10) */}
+      {isChangingPassword && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-[#091b12]/60 backdrop-blur-xs"
+            onClick={fecharTrocaSenha}
+          />
+          <div className="relative w-full max-w-md bg-[#fffdf8] rounded-2xl shadow-2xl border border-[#dfe4dc] overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-200">
+            <div className="bg-[#173f2a] text-white px-6 py-4 flex items-center justify-between">
+              <h3 className="font-serif text-xl font-bold">Alterar senha</h3>
+              <button
+                type="button"
+                onClick={fecharTrocaSenha}
+                aria-label="Fechar troca de senha"
+                className="text-white/80 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleChangePassword} className="p-6 space-y-4">
+              {passwordError && (
+                <p role="alert" className="text-sm text-red-600">
+                  {passwordError}
+                </p>
+              )}
+              <div>
+                <label htmlFor="senha-atual" className="block text-xs font-bold uppercase tracking-wider text-[#18231d] mb-1.5">
+                  Senha atual
+                </label>
+                <input
+                  id="senha-atual"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  maxLength={72}
+                  value={senhaAtual}
+                  onChange={(e) => setSenhaAtual(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#dfe4dc] text-sm focus:outline-none focus:ring-2 focus:ring-[#3f7449]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="senha-nova" className="block text-xs font-bold uppercase tracking-wider text-[#18231d] mb-1.5">
+                  Nova senha
+                </label>
+                <input
+                  id="senha-nova"
+                  type="password"
+                  required
+                  autoComplete="new-password" minLength={8}
+                  maxLength={72}
+                  value={novaSenha}
+                  onChange={(e) => setNovaSenha(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#dfe4dc] text-sm focus:outline-none focus:ring-2 focus:ring-[#3f7449]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="senha-confirmar" className="block text-xs font-bold uppercase tracking-wider text-[#18231d] mb-1.5">
+                  Confirmar nova senha
+                </label>
+                <input
+                  id="senha-confirmar"
+                  type="password"
+                  required
+                  autoComplete="new-password" minLength={8}
+                  maxLength={72}
+                  value={confirmarSenha}
+                  onChange={(e) => setConfirmarSenha(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#dfe4dc] text-sm focus:outline-none focus:ring-2 focus:ring-[#3f7449]"
+                />
+              </div>
+              <p className="text-[11px] text-[#677269]">
+                Use de 8 a 72 caracteres.
+              </p>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#dfe4dc]">
+                <button
+                  type="button"
+                  onClick={fecharTrocaSenha}
+                  className="px-4 py-2 rounded-lg border border-[#dfe4dc] text-xs font-semibold text-[#677269]"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={salvandoSenha}
+                  className="button button-primary text-xs px-5 py-2 rounded-lg flex items-center gap-1.5"
+                >
+                  <Check size={14} />
+                  <span>{salvandoSenha ? "Salvando…" : "Salvar senha"}</span>
                 </button>
               </div>
             </form>

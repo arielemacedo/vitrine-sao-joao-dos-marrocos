@@ -215,6 +215,8 @@ img { display: block; max-width: 100%; }
 .button-primary:hover { background: var(--forest-dark); }
 .button-ghost { border: 1px solid var(--line); background: white; color: var(--forest); }
 .button-ghost:hover { border-color: var(--forest); }
+.button-sm { min-height: 38px; padding: 0 14px; font-size: 12px; }
+.button:disabled, .button[aria-disabled="true"] { opacity: .6; cursor: not-allowed; }
 
 /* Drawer & Overlay */
 .overlay { position: fixed; z-index: 49; inset: 0; visibility: hidden; background: rgba(9,27,18,.5); opacity: 0; backdrop-filter: blur(3px); transition: .25s; }
