@@ -25,11 +25,17 @@ interface ProducerDashboardProps {
 
   products: Product[]
 
+  loadingProducts?: boolean
+
+  productsError?: string
+
+  onRetryProducts?: () => void
+
   onUpdateProducer: (updated: Producer) => void | Promise<void>
 
-  onToggleStatus: (productId: string) => void
+  onToggleStatus: (productId: string) => void | Promise<void>
 
-  onDeleteProduct: (productId: string) => void
+  onDeleteProduct: (productId: string) => void | Promise<void>
 
   onOpenCreateProduct: () => void
 
@@ -44,6 +50,12 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
   currentProducer,
 
   products,
+
+  loadingProducts = false,
+
+  productsError = "",
+
+  onRetryProducts,
 
   onUpdateProducer,
 
@@ -299,7 +311,18 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
           </button>
         </div>
 
-        {myProducts.length === 0 ? (
+        {loadingProducts ? (
+          <p role="status" className="text-sm text-[#677269] py-8 text-center">
+            Carregando seus produtos…
+          </p>
+        ) : productsError ? (
+          <div role="alert" className="association-error">
+            {productsError}{" "}
+            <button type="button" onClick={onRetryProducts}>
+              Tentar novamente
+            </button>
+          </div>
+        ) : myProducts.length === 0 ? (
           <div className="bg-[#f8f4eb] rounded-2xl p-12 text-center border-2 border-dashed border-[#dfe4dc]">
             <ShoppingBag size={48} className="mx-auto text-[#677269] mb-3" />
             <h3 className="font-serif text-xl font-bold text-[#18231d] mb-1">

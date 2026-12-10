@@ -75,6 +75,9 @@ export default function App() {
   const {
     produtoresAdmin, carregandoAdmin, erroAdmin, recarregarAdmin,
     products,
+    carregandoProdutos,
+    erroProdutos,
+    recarregarProdutos,
     authenticatedProducer,
     entrarNaConta: entrarNaContaBase,
     sairDaConta: sairDaContaBase,
@@ -359,6 +362,9 @@ export default function App() {
           <ProducerDashboard
             currentProducer={authenticatedProducer}
             products={products}
+            loadingProducts={carregandoProdutos}
+            productsError={erroProdutos}
+            onRetryProducts={recarregarProdutos}
             onUpdateProducer={atualizarPerfil}
             onToggleStatus={alternarSituacaoProduto}
             onDeleteProduct={excluirProduto}
