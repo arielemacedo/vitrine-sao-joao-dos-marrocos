@@ -34,6 +34,7 @@ export function useCatalogoManager({
   onAccountSwitch,
   onRemoveFromCart,
 }: UseCatalogoManagerOptions) {
+  // Gestão privada ainda local até a etapa da Pessoa 3; a vitrine usa useCatalogoPublico.
   const [producers, setProducers] = useState<Producer[]>(carregarProdutores);
   const [products, setProducts] = useState<Product[]>(carregarProdutos);
   const [authenticatedProducer, setAuthenticatedProducer] =

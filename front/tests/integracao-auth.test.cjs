@@ -202,7 +202,7 @@ test('restauração mantém produtor pendente sem liberar autorização', async 
 test('F5 exibe carregamento antes de restaurar o painel, sem piscar a vitrine', async () => {
   iniciar()
   let finish
-  global.fetch = () => new Promise(resolve => { finish = resolve })
+  global.fetch = url => url.endsWith("/meu-perfil") ? new Promise(resolve => { finish = resolve }) : Promise.resolve(json({ dados: [] }))
   const { default: App } = load('src/App.tsx')
   const { Header } = load('src/components/Header.tsx')
   const { AssociationDashboard } = load('src/components/AssociationDashboard.tsx')

@@ -15,7 +15,7 @@ export function chaveDaSacola(contaId: string | null): string {
 
 export function carregarSacola(
   contaId: string | null,
-  produtos: Product[],
+  produtos?: Product[],
 ): ItensSacola {
   try {
     const dados = JSON.parse(
@@ -23,7 +23,8 @@ export function carregarSacola(
     )
 
     return dados && typeof dados === "object" && !Array.isArray(dados)
-      ? removerItensIndisponiveis(dados, produtos)
+      ? produtos ? removerItensIndisponiveis(dados, produtos)
+        : Object.fromEntries(Object.entries(dados).filter((entrada): entrada is [string, number] => Boolean(entrada[0]) && typeof entrada[1] === "number" && quantidadeValida(entrada[1], "KG")))
       : {}
   } catch {
     return {}

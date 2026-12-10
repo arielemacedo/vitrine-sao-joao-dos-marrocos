@@ -1,5 +1,3 @@
-import { DEMO_APPLICATIONS } from "./adminDemo"
-
 import { Product, Producer } from "../types"
 
 import { INITIAL_PRODUCTS, INITIAL_PRODUCERS } from "./mockData"
@@ -148,11 +146,16 @@ export function carregarProdutores(): Producer[] {
   try {
     const saved = localStorage.getItem("marrocos_producers")
 
-    if (!saved) return [...INITIAL_PRODUCERS, ...DEMO_APPLICATIONS]
+    if (!saved) return INITIAL_PRODUCERS
 
     let migrated = false
 
-    const producers = (JSON.parse(saved) as Producer[]).map((producer) => {
+    const dados = JSON.parse(saved) as Producer[]
+    const semDemosAdmin = dados.filter(producer =>
+      !["demo-admin", "demo-pending-1", "demo-pending-2"].includes(producer.id),
+    )
+    migrated = semDemosAdmin.length !== dados.length
+    const producers = semDemosAdmin.map((producer) => {
       const legacyPhones: Record<string, string> = {
         "prod-1": "89999123456",
 
@@ -224,13 +227,6 @@ export function carregarProdutores(): Producer[] {
       migrated = true
     }
 
-    for (const application of DEMO_APPLICATIONS) {
-      if (!producers.some((producer) => producer.id === application.id)) {
-        producers.push(application)
-        migrated = true
-      }
-    }
-
     if (migrated) {
       try {
         localStorage.setItem("marrocos_producers", JSON.stringify(producers))
@@ -241,6 +237,6 @@ export function carregarProdutores(): Producer[] {
 
     return producers
   } catch {
-    return [...INITIAL_PRODUCERS, ...DEMO_APPLICATIONS]
+    return INITIAL_PRODUCERS
   }
 }

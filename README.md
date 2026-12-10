@@ -41,11 +41,11 @@ O build é gerado em `front/dist/` (ou `dist/` a partir da pasta `front`). Essa 
 - Carrinho e preparação de pedidos pelo WhatsApp.
 - Área demonstrativa do produtor para gerenciamento do catálogo.
 
-## Dados e acessos de demonstração
+## Estado da integração
 
-O catálogo e a gestão de produtos ainda usam dados demonstrativos de `src/data/mockData.ts`. Login, cadastro, sessão e painel administrativo já usam a API de `back/`. Não há acesso rápido demonstrativo no formulário de login.
+Vitrine, listagem e páginas dos produtores, login, cadastro, sessão e administração já usam a API de `back/`. A gestão privada de produtos e perfil ainda usa a camada local e será integrada na etapa da Pessoa 3. Não há acesso rápido demonstrativo no login nem fallback para mockData na vitrine.
 
-Produtos da vitrine, perfis demonstrativos e sacola ainda são armazenados no `localStorage`. A lista administrativa é separada do catálogo público e vem da API. A sessão real guarda apenas tokens no `sessionStorage`, sem salvar a senha. A integração pública e a gestão real de produtos/perfil serão concluídas pelas Pessoas 2 e 3.
+A sacola continua local e separada por conta/visitante. O catálogo público e a lista administrativa têm estados separados, ambos vindos da API. A sessão guarda tokens no `sessionStorage`, sem salvar a senha. A camada demonstrativa permanece apenas para a gestão privada ainda não integrada e para testes.
 
 ## Imagens e publicação
 
@@ -84,7 +84,7 @@ O formulário usa a lista fixa de 11 tipos da versão 73840c5 do backend da equi
 
 Produtos antigos são preservados. Ao editar um produto cujo tipo não consta da lista atual, é necessário escolher um tipo válido antes de salvar. Categorias antigas salvas neste navegador são atualizadas sem excluir produtos.
 
-As quantidades fracionadas foram mantidas. A primeira etapa de integração usa autenticação e administração reais, preservando temporariamente o catálogo demonstrativo.
+As quantidades fracionadas foram mantidas. A autenticação, a administração e o catálogo público usam dados reais.
 
 
 ## Organização do código
@@ -170,4 +170,18 @@ Copie `back/.env.example` para `back/.env` e configure seu Supabase conforme as 
 
 Para validar o backend, execute `npm test`, `npm run typecheck` e `npm run build` dentro de `back/`. Os testes de unidade não exigem conexão com o Supabase.
 
-A importação organiza os dois projetos no mesmo repositório; a integração do catálogo e da gestão de produtos/perfil continua em etapas. A etapa de autenticação e administração já usa a API.
+A importação organiza os dois projetos no mesmo repositório; a integração da gestão de produtos/perfil e da validação dos pedidos continua na etapa da Pessoa 3. A autenticação, a administração e o catálogo público já usam a API.
+
+## Catálogo público e sacola
+
+`hooks/useCatalogoPublico.ts` carrega `GET /produtos` e `GET /produtores` de forma conjunta, por meio de `services/catalogo.ts`. Os adaptadores convertem os campos para Product/Producer sem inventar campos privados. Categorias múltiplas, preços, busca e ordenação são aplicados sobre a lista completa retornada pela API. Produtores sem produtos também aparecem no diretório.
+
+Não há retorno silencioso aos produtos demonstrativos: falhas mostram uma mensagem e nova tentativa; um banco sem produtos mostra uma vitrine vazia. A lista é atualizada ao voltar à aba, a cada minuto enquanto visível, ao navegar entre as telas públicas, após aprovação e ao abrir a sacola. Isso não equivale a atualização em tempo real.
+
+A sacola só remove produtos apagados, inativos ou indisponíveis após receber um catálogo completo bem-sucedido. Carregamento e erros preservam o armazenamento. Itens antigos de demonstração são removidos nessa confirmação, com aviso, sem apagar outras chaves do navegador. Quantidades e subtotais usam os preços/unidades atuais. O envio fica bloqueado enquanto a atualização está pendente ou falhou.
+
+A etapa da Pessoa 3 deve conectar a gestão privada à API, chamar a atualização pública após mutações e substituir o envio local pelo endpoint `/pedidos/whatsapp`, que revalida preço e disponibilidade no momento do pedido. A mensagem e o envio local atuais foram preservados nesta etapa.
+
+No backend do grupo foi adicionada a rota pública de produtores e a leitura completa por páginas. Use essa versão local para testar; o Render original não recebe essas alterações automaticamente. Não houve migração do banco nem alteração no repositório da colega.
+
+Os administradores e solicitações fictícias ficam apenas em `front/tests/fixtures/admin.ts`. O aplicativo não cria solicitações de demonstração. A migração local remove somente os três IDs reservados da antiga administração demonstrativa; os demais registros locais são preservados para a etapa da Pessoa 3.

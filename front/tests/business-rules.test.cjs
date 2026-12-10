@@ -388,7 +388,7 @@ test("ordenação por produtos conta somente ativos e mantém desempate pelo nom
 })
 
 const { AssociationDashboard } = load("src/components/AssociationDashboard.tsx")
-const { DEMO_ADMIN, DEMO_APPLICATIONS } = load("src/data/adminDemo.ts")
+const { DEMO_ADMIN, DEMO_APPLICATIONS } = load("tests/fixtures/admin.ts")
 test("conta administradora abre painel próprio; produtor comum não recebe acesso administrativo", () => {
   reset()
   global.localStorage = { getItem: () => null, setItem() {} }
@@ -494,7 +494,12 @@ function renderVitrine() {
   return [...tree, ...nodes(ShowcaseView(vitrine.props))]
 }
 
-test("categoria e preços funcionam juntos nas duas ordens, inclusive com vírgula", () => {
+test("categoria e preços funcionam juntos nas duas ordens, inclusive com vírgula", (t) => {
+  const publico = load("src/hooks/useCatalogoPublico.ts")
+  const original = publico.useCatalogoPublico
+  publico.useCatalogoPublico = () => ({ activeProducts: INITIAL_PRODUCTS, publicProducers: INITIAL_PRODUCERS, producerById: new Map(INITIAL_PRODUCERS.map(p => [p.id, p])), confirmado: true, carregado: true, carregando: false, erro: "", recarregar() {} })
+  t.after(() => { publico.useCatalogoPublico = original })
+
   const { ProductCard } = load("src/components/ProductCard.tsx")
   const iniciar = () => {
     reset()
@@ -529,7 +534,12 @@ test("categoria e preços funcionam juntos nas duas ordens, inclusive com vírgu
   }
 })
 
-test("filtros permitem várias categorias junto do preço e removem apenas a opção desmarcada", () => {
+test("filtros permitem várias categorias junto do preço e removem apenas a opção desmarcada", (t) => {
+  const publico = load("src/hooks/useCatalogoPublico.ts")
+  const original = publico.useCatalogoPublico
+  publico.useCatalogoPublico = () => ({ activeProducts: INITIAL_PRODUCTS, publicProducers: INITIAL_PRODUCERS, producerById: new Map(INITIAL_PRODUCERS.map(p => [p.id, p])), confirmado: true, carregado: true, carregando: false, erro: "", recarregar() {} })
+  t.after(() => { publico.useCatalogoPublico = original })
+
   reset()
   global.localStorage = { getItem: () => null, setItem() {} }
   global.window = { scrollTo() {} }

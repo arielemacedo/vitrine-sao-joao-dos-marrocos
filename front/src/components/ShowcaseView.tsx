@@ -1,3 +1,4 @@
+import { EstadoCatalogo } from "./EstadoCatalogo"
 import React from "react"
 import { Producer, Product, ProductCategory } from "../types"
 import { CATEGORIAS_PRODUTO } from "../data/tiposProduto"
@@ -12,6 +13,10 @@ import {
 } from "lucide-react"
 
 interface ShowcaseViewProps {
+  semProdutos?: boolean
+  carregando?: boolean
+  erro?: string
+  onRetry?: () => void
   sortedProducts: Product[]
   producerById: Map<string, Producer>
   cart: Record<string, number>
@@ -63,6 +68,7 @@ export const ShowcaseView: React.FC<ShowcaseViewProps> = ({
   onAlterarQuantidade,
   onRemoverDaSacola,
   onAbrirDetalhe,
+  semProdutos = false, carregando = false, erro = "", onRetry,
 }) => {
   return (
     <main>
@@ -258,17 +264,17 @@ export const ShowcaseView: React.FC<ShowcaseViewProps> = ({
               key={categoriasSelecionadas.join("|")}
               className="catalog-products-transition"
             >
-              {sortedProducts.length === 0 ? (
+              {carregando || erro ? <EstadoCatalogo carregando={carregando} erro={erro} onRetry={onRetry} /> : sortedProducts.length === 0 ? (
                 <div className="empty bg-[#f8f4eb] rounded-xl p-10 text-center border border-dashed border-[#dfe4dc]">
                   <ShoppingBag
                     size={36}
                     className="mx-auto text-[#677269] mb-2"
                   />
                   <h3 className="font-serif text-lg font-bold text-[#18231d] mb-1">
-                    Nenhum produto encontrado
+                    {semProdutos ? "Nenhum produto disponível" : "Nenhum produto encontrado"}
                   </h3>
                   <p className="text-xs text-[#677269] max-w-sm mx-auto mb-3">
-                    Tente alterar a categoria ou o termo da busca.
+                    {semProdutos ? "Os produtos aparecerão aqui quando forem cadastrados e ativados pelos produtores." : "Tente alterar a categoria ou o termo da busca."}
                   </p>
                   <button
                     type="button"

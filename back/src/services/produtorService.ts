@@ -51,6 +51,34 @@ export async function listar(autorizado?: boolean): Promise<ProdutorDbDto[]> {
   return data ?? [];
 }
 
+/** Diretório público completo, inclusive produtores sem produtos. */
+export async function listarPublicos(): Promise<ProdutorPublicoResponseDto[]> {
+  const produtores: ProdutorPublicoResponseDto[] = [];
+  const tamanhoPagina = 1000;
+  for (let inicio = 0; ; inicio += tamanhoPagina) {
+    const { data, error } = await supabaseAdmin
+      .from("produtores")
+      .select("id, nome, telefone, bio, foto_path")
+      .eq("autorizado", true)
+      .eq("admin", false)
+      .order("nome")
+      .order("id")
+      .range(inicio, inicio + tamanhoPagina - 1);
+    if (error) throw erroDoSupabase(error, "listar produtores públicos");
+    const pagina = data ?? [];
+    produtores.push(
+      ...pagina.map((produtor) => ({
+        id: produtor.id,
+        nome: produtor.nome,
+        telefone: produtor.telefone,
+        bio: produtor.bio,
+        fotoUrl: urlPublica(BUCKET_PRODUTORES, produtor.foto_path),
+      })),
+    );
+    if (pagina.length < tamanhoPagina) return produtores;
+  }
+}
+
 /** Devolve o erro do Supabase (ou null) para quem chamou decidir o que fazer. */
 export async function inserir(produtor: Omit<ProdutorDbDto, "criado_em">) {
   const { error } = await supabaseAdmin.from("produtores").insert(produtor);

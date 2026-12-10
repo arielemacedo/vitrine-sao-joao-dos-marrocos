@@ -1,3 +1,4 @@
+import { EstadoCatalogo } from "./EstadoCatalogo"
 import { obterItensDisponiveis, agruparItensPorProdutor } from "../utils/sacola"
 import { QuantityValue } from "./QuantityValue"
 import { passoQuantidade, somarValoresMonetarios } from "../utils/quantidades"
@@ -18,6 +19,9 @@ import {
 } from "lucide-react"
 
 interface CartDrawerProps {
+  validandoCatalogo?: boolean
+  erroCatalogo?: string
+  onRetry?: () => void
   isOpen: boolean
   onClose: () => void
   cart: Record<string, number>
@@ -43,6 +47,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   clientName,
   setClientName,
   onSelectProducer,
+  validandoCatalogo = false, erroCatalogo = "", onRetry,
 }) => {
   const nameDialog = useRef<HTMLDialogElement>(null)
   const [nameError, setNameError] = useState(false)
@@ -73,6 +78,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const grandTotal = somarValoresMonetarios(producerGroups.map(grupo => grupo.subtotal))
 
   const openProducerOrder = (producer: Producer): boolean => {
+    if (validandoCatalogo) return false
     try {
       const url = gerarLinkPedidoWhatsApp(producer, clientName, cartItems)
       if (!url) return false
@@ -90,6 +96,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   }
 
   const handleSendIndividualWhatsApp = (producer: Producer) => {
+    if (validandoCatalogo) return
     if (!clientName.trim()) {
       setPendingRecipient(producer)
       setNameError(pendingRecipient !== null)
@@ -102,6 +109,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   }
 
   const handleSendAllOrders = () => {
+    if (validandoCatalogo) return
     if (!clientName.trim()) {
       setPendingRecipient("all")
       setNameError(pendingRecipient !== null)
@@ -164,7 +172,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
         {/* Drawer Body */}
         <div className="drawer-content flex-1 overflow-y-auto px-5 py-4 space-y-4">
-          {cartItems.length === 0 ? (
+          {validandoCatalogo && <EstadoCatalogo carregando={!erroCatalogo} erro={erroCatalogo} onRetry={onRetry} />}
+          {cartItems.length === 0 ? validandoCatalogo ? null : (
             <div className="cart-empty py-16 text-center flex flex-col items-center justify-center">
               <div className="w-16 h-16 rounded-full bg-[#f0f5ed] text-[#3f7449] flex items-center justify-center mb-3">
                 <ShoppingBag size={28} />
@@ -306,6 +315,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         {/* Envio individual disponível para pedidos de vários produtores */}
                         {producerGroups.length > 1 && <button
                           type="button"
+                          disabled={validandoCatalogo}
                           onClick={() => handleSendIndividualWhatsApp(group.producer)}
                           className="inline-flex items-center gap-1.5 bg-[#edf4e9] hover:bg-[#dfead9] text-[#173f2a] border border-[#cbdcc3] font-bold px-2.5 py-1 rounded-md shadow-2xs text-[11px] cursor-pointer transition-colors"
                           title={`Enviar pedido para ${group.producer.name}`}
@@ -337,6 +347,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             {/* BOTÃO GERAL DE ENVIO */}
             <button
               type="button"
+              disabled={validandoCatalogo}
               onClick={handleSendAllOrders}
               style={{ color: "#ffffff" }}
               className="w-full bg-[#2E7D32] hover:bg-[#245F28] text-white py-3 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"

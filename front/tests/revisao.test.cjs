@@ -2,7 +2,7 @@ const test = require("node:test")
 const assert = require("node:assert/strict")
 const { load, nodes, render, reset } = require("./helpers/runtime.cjs")
 const { INITIAL_PRODUCTS, INITIAL_PRODUCERS } = load("src/data/mockData.ts")
-const { DEMO_APPLICATIONS } = load("src/data/adminDemo.ts")
+const { DEMO_APPLICATIONS } = load("tests/fixtures/admin.ts")
 const { default: App } = load("src/App.tsx")
 const { ProductFormModal } = load("src/components/ProductFormModal.tsx")
 const { ProducerDashboard } = load("src/components/ProducerDashboard.tsx")
@@ -66,7 +66,7 @@ test("edição do perfil preserva permissões, e-mail e credenciais da conta", (
     assert.equal(saved[key], conta[key])
 })
 
-test("catálogo e sacola excluem produtos ativos de cadastros pendentes", () => {
+test("catálogo ainda não carregado não apaga a sacola armazenada", () => {
   reset()
   const pendente = { ...produto, producerId: DEMO_APPLICATIONS[0].id }
   const data = new Map([
@@ -79,7 +79,7 @@ test("catálogo e sacola excluem produtos ativos de cadastros pendentes", () => 
   }
   global.window = { scrollTo() {} }
   let tree = render(App)
-  assert.deepEqual(tree.find((node) => node.type === CartDrawer).props.cart, {})
+  assert.deepEqual(tree.find((node) => node.type === CartDrawer).props.cart, { [pendente.id]: 1 })
   assert.deepEqual(
     tree.find((node) => node.type === CartDrawer).props.products,
     [],
@@ -88,7 +88,7 @@ test("catálogo e sacola excluem produtos ativos de cadastros pendentes", () => 
     .find((node) => node.props.onSetCartQuantity)
     .props.onSetCartQuantity(pendente.id, 1)
   tree = render(App)
-  assert.deepEqual(tree.find((node) => node.type === CartDrawer).props.cart, {})
+  assert.deepEqual(tree.find((node) => node.type === CartDrawer).props.cart, { [pendente.id]: 1 })
 })
 
 test("filtros e ordenação não alteram os dados originais e combinam categoria, preço e produtor", () => {
@@ -231,4 +231,18 @@ test("grupos da sacola preservam ordem e totais são somados em centavos", () =>
   )
   assert.equal(grupos[0].subtotal, 0.3)
   assert.equal(somarValoresMonetarios([0.1, 0.2]), 0.3)
+})
+
+test('carregamento local não cria cadastros administrativos fictícios e preserva registros próprios', () => {
+  reset()
+  const { carregarProdutores } = load('src/data/catalogoLocal.ts')
+  global.localStorage = { getItem: () => null, setItem() {} }
+  assert.ok(carregarProdutores().every(p => !p.id.startsWith('demo-')))
+  const real = { id: 'uuid-proprio', name: 'Perfil próprio', phone: '86999999999', avatar: 'foto-propria' }
+  const saved = new Map([['marrocos_producers', JSON.stringify([real, { ...real, id: 'demo-pending-1' }, { ...real, id: 'demo-pending-2' }, { ...real, id: 'demo-admin' }])]])
+  global.localStorage = { getItem: key => saved.get(key) ?? null, setItem: (key,value) => saved.set(key,value) }
+  const result = carregarProdutores()
+  assert.ok(result.some(p => p.id === real.id && p.avatar === real.avatar))
+  assert.ok(result.every(p => !p.id.startsWith('demo-')))
+  assert.ok(JSON.parse(saved.get('marrocos_producers')).every(p => !p.id.startsWith('demo-')))
 })

@@ -1,3 +1,6 @@
+import associationLogo from "../assets/logo-associacao.png"
+import { applyImageFallback } from "../utils/imageFallback"
+import { EstadoCatalogo } from "./EstadoCatalogo"
 import React, { useMemo, useState } from "react"
 import { Product, Producer } from "../types"
 import { gerarLinkContatoWhatsApp } from "../utils/whatsapp"
@@ -10,6 +13,9 @@ import {
 } from "lucide-react"
 
 interface ProducersListViewProps {
+  carregando?: boolean
+  erro?: string
+  onRetry?: () => void
   producers: Producer[]
   products: Product[]
   onSelectProducer: (producerId: string) => void
@@ -21,6 +27,7 @@ export const ProducersListView: React.FC<ProducersListViewProps> = ({
   products,
   onSelectProducer,
   onBackToShowcase,
+  carregando = false, erro = "", onRetry,
 }) => {
   const [searchQuery, setSearchQuery] = useState("")
   const [sortOrder, setSortOrder] = useState("name-asc")
@@ -106,7 +113,7 @@ export const ProducersListView: React.FC<ProducersListViewProps> = ({
           </div>
         </div>
 
-        {visibleProducers.length ? (
+        {carregando || erro ? <EstadoCatalogo carregando={carregando} erro={erro} onRetry={onRetry} /> : visibleProducers.length ? (
           <div className="mx-auto grid max-w-[1200px] grid-cols-2 items-start gap-3 pb-12 sm:gap-6 md:grid-cols-2 lg:grid-cols-4">
             {visibleProducers.map((prod) => {
               const directWhatsApp = gerarLinkContatoWhatsApp(prod)
@@ -136,6 +143,7 @@ export const ProducersListView: React.FC<ProducersListViewProps> = ({
                       <div className="-mt-9 mb-2">
                         <img
                           src={prod.avatar}
+                          onError={e => applyImageFallback(e.currentTarget, prod.avatar, associationLogo)}
                           alt={prod.name}
                           className="h-[72px] w-[72px] rounded-full border-4 border-[#fffdf8] object-cover shadow-sm"
                         />

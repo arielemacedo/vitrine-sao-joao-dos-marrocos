@@ -229,7 +229,7 @@ export const ProducerDashboard: React.FC<ProducerDashboardProps> = ({
       </section>
 
       {/* Metrics Strip */}
-      <section className="bg-white border-b border-[#dfe4dc] py-4">
+      <section className="py-4">
         <div className="producer-metrics shell grid grid-cols-3 gap-2 sm:gap-4">
           <div className="bg-[#eaf2fa] p-4 rounded-xl border border-[#cadced] flex items-center justify-between">
             <div>

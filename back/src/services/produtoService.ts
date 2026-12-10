@@ -36,7 +36,7 @@ export interface FiltroProdutos {
 }
 
 const COM_PRODUTOR =
-  "*, produtor:produtores!inner(id, nome, foto_path, autorizado)";
+  "*, produtor:produtores!inner(id, nome, foto_path, autorizado, admin)";
 
 /**
  * Lista produtos ordenados por nome, com o produtor junto (uma única consulta).
@@ -46,13 +46,31 @@ export async function listarProdutos(
 ): Promise<ProdutoComProdutorDbDto[]> {
   let consulta = supabaseAdmin.from("produtos").select(COM_PRODUTOR);
   if (filtro.somentePublicos)
-    consulta = consulta.eq("situacao", "Ativo").eq("produtor.autorizado", true);
+    consulta = consulta
+      .eq("situacao", "Ativo")
+      .eq("produtor.autorizado", true)
+      .eq("produtor.admin", false);
   if (filtro.tipo) consulta = consulta.eq("tipo", filtro.tipo);
   if (filtro.categoria) consulta = consulta.eq("categoria", filtro.categoria);
   if (filtro.produtorId)
     consulta = consulta.eq("produtor_id", filtro.produtorId);
   if (filtro.situacao) consulta = consulta.eq("situacao", filtro.situacao);
 
+  if (filtro.somentePublicos) {
+    const produtos: ProdutoComProdutorDbDto[] = [];
+    const tamanhoPagina = 1000;
+    consulta = consulta.order("nome").order("id");
+    for (let inicio = 0; ; inicio += tamanhoPagina) {
+      const { data, error } = await consulta.range(
+        inicio,
+        inicio + tamanhoPagina - 1,
+      );
+      if (error) throw erroDoSupabase(error, "listar produtos públicos");
+      const pagina = data ?? [];
+      produtos.push(...pagina);
+      if (pagina.length < tamanhoPagina) return produtos;
+    }
+  }
   const { data, error } = await consulta.order("nome");
   if (error) throw erroDoSupabase(error, "listar produtos");
   return data ?? [];
@@ -68,6 +86,7 @@ export async function buscarPublico(
     .eq("id", id)
     .eq("situacao", "Ativo")
     .eq("produtor.autorizado", true)
+    .eq("produtor.admin", false)
     .maybeSingle();
   if (error) throw erroDoSupabase(error, "buscar produto");
   return data;

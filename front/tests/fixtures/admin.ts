@@ -1,7 +1,7 @@
-import { Producer } from "../types"
-import associationLogo from "../assets/logo-associacao.png"
+import { Producer } from "../../src/types"
+import associationLogo from "../../src/assets/logo-associacao.png"
 
-// Contas fictícias usadas apenas enquanto a integração está pausada.
+// Contas fictícias exclusivas dos testes; não são carregadas pelo aplicativo.
 export const DEMO_ADMIN: Producer = {
   id: "demo-admin", name: "Administração da associação", email: "admin@marrocos.com",
   password: "123", phone: "",

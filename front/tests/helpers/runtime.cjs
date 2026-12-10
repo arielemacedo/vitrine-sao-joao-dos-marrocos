@@ -103,6 +103,7 @@ function render(component, props) {
 }
 
 function reset() {
+  global.document = Object.assign(new EventTarget(), { visibilityState: "visible" })
   const session = new Map()
   global.sessionStorage = { getItem: key => session.get(key) ?? null, setItem: (key, value) => session.set(key, value), removeItem: key => session.delete(key) }
   global.fetch = async () => { throw new Error("Requisição não simulada no teste") }

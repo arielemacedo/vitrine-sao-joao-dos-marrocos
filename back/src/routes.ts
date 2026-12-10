@@ -26,6 +26,7 @@ rotas.get("/categorias", vitrineService.listarCategorias);
 rotas.get("/tipos", vitrineService.listarTipos);
 rotas.get("/produtos", vitrineService.listarProdutos);
 rotas.get("/produtos/:id", vitrineService.detalharProduto);
+rotas.get("/produtores", vitrineService.listarProdutores);
 rotas.get("/produtores/:id", vitrineService.detalharProdutor);
 rotas.get("/produtores/:id/produtos", vitrineService.listarProdutosDoProdutor);
 
@@ -37,15 +38,27 @@ rotas.post("/auth/logout", autenticar, authService.sair);
 
 // Meu perfil (RF10). GET não exige autorização (tela "Aguardando aprovação").
 rotas.get("/meu-perfil", autenticar, produtorService.obterPerfil);
-rotas.patch("/meu-perfil", ...produtorAutorizado, produtorService.atualizarPerfil);
+rotas.patch(
+  "/meu-perfil",
+  ...produtorAutorizado,
+  produtorService.atualizarPerfil,
+);
 rotas.put(
   "/meu-perfil/foto",
   ...produtorAutorizado,
   uploadImagem("foto"),
   produtorService.trocarFoto,
 );
-rotas.delete("/meu-perfil/foto", ...produtorAutorizado, produtorService.removerFoto);
-rotas.patch("/meu-perfil/senha", ...produtorAutorizado, produtorService.trocarSenha);
+rotas.delete(
+  "/meu-perfil/foto",
+  ...produtorAutorizado,
+  produtorService.removerFoto,
+);
+rotas.patch(
+  "/meu-perfil/senha",
+  ...produtorAutorizado,
+  produtorService.trocarSenha,
+);
 
 // Meus produtos (RF11 e RF12)
 rotas.get("/meus-produtos", ...produtorAutorizado, produtoService.listar);
@@ -67,10 +80,18 @@ rotas.patch(
   ...produtorAutorizado,
   produtoService.alterarSituacao,
 );
-rotas.delete("/meus-produtos/:id", ...produtorAutorizado, produtoService.remover);
+rotas.delete(
+  "/meus-produtos/:id",
+  ...produtorAutorizado,
+  produtoService.remover,
+);
 
 // Administração (RF13)
-rotas.get("/admin/solicitacoes", ...somenteAdmin, adminService.listarSolicitacoes);
+rotas.get(
+  "/admin/solicitacoes",
+  ...somenteAdmin,
+  adminService.listarSolicitacoes,
+);
 rotas.patch(
   "/admin/solicitacoes/:id/aprovar",
   ...somenteAdmin,
@@ -82,7 +103,11 @@ rotas.delete(
   adminService.rejeitarSolicitacao,
 );
 rotas.get("/admin/produtores", ...somenteAdmin, adminService.listarProdutores);
-rotas.delete("/admin/produtores/:id", ...somenteAdmin, adminService.excluirProdutor);
+rotas.delete(
+  "/admin/produtores/:id",
+  ...somenteAdmin,
+  adminService.excluirProdutor,
+);
 
 // Pedido via WhatsApp (RF14)
 rotas.post("/pedidos/whatsapp", pedidoService.gerarPedidosWhatsapp);

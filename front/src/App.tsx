@@ -1,3 +1,5 @@
+import { useCatalogoPublico } from "./hooks/useCatalogoPublico"
+import { EstadoCatalogo } from "./components/EstadoCatalogo"
 import { useCatalogoManager } from "./hooks/useCatalogoManager"
 
 import { useFiltrosCatalogo } from "./hooks/useFiltrosCatalogo"
@@ -73,9 +75,6 @@ export default function App() {
     produtoresAdmin, carregandoAdmin, erroAdmin, recarregarAdmin,
     products,
     authenticatedProducer,
-    publicProducers,
-    activeProducts,
-    producerById,
     entrarNaConta: entrarNaContaBase,
     sairDaConta: sairDaContaBase,
     aprovarCadastro,
@@ -90,6 +89,12 @@ export default function App() {
   })
 
   const {
+    publicProducers, activeProducts, producerById,
+    carregando: carregandoCatalogo, erro: erroCatalogo,
+    confirmado: catalogoConfirmado, recarregar: recarregarCatalogo,
+  } = useCatalogoPublico()
+
+  const {
     sacola: cart,
     nomeCliente: clientName,
     setNomeCliente: setClientName,
@@ -101,7 +106,7 @@ export default function App() {
     removerItem,
     limparSacola,
     trocarConta,
-  } = useSacola(activeProducts, setToast)
+  } = useSacola(activeProducts, setToast, catalogoConfirmado)
 
   const trocarSacola = (contaId: string | null) => {
     trocarConta(contaId)
@@ -171,6 +176,7 @@ export default function App() {
   // Navegação entre telas.
 
   const abrirProdutor = (producerId: string) => {
+    recarregarCatalogo()
     setSelectedProducerId(producerId)
 
     setCurrentView("producer-page")
@@ -179,6 +185,7 @@ export default function App() {
   }
 
   const abrirVitrine = () => {
+    recarregarCatalogo()
     setSelectedProducerId(null)
 
     setCurrentView("showcase")
@@ -187,6 +194,7 @@ export default function App() {
   }
 
   const abrirProdutores = () => {
+    recarregarCatalogo()
     setSelectedProducerId(null)
 
     setCurrentView("producers-list")
@@ -259,7 +267,7 @@ export default function App() {
   }, [selectedProducerId, producerById])
 
   const currentDetailProduct =
-    products.find(
+    activeProducts.find(
       (product) =>
         product.id === selectedProductForDetail?.id &&
         product.status === "Ativo",
@@ -301,7 +309,7 @@ export default function App() {
   }
 
   return (
-    <div className="app min-h-screen bg-[#fffdf8] text-[#18231d]">
+    <div className="app min-h-screen flex flex-col bg-[#fffdf8] text-[#18231d]">
       {/* Header com produtor no menu e sem botão de sacola (agora flutuante) */}
       <Header
         currentProducer={authenticatedProducer}
@@ -324,7 +332,7 @@ export default function App() {
             loading={carregandoAdmin}
             loadError={erroAdmin}
             onRetry={recarregarAdmin}
-            onApprove={aprovarCadastro}
+            onApprove={async id => { await aprovarCadastro(id); recarregarCatalogo() }}
             onLogout={sairDaConta}
             onViewShowcase={abrirVitrine}
           />
@@ -363,12 +371,14 @@ export default function App() {
             onViewShowcase={abrirVitrine}
           />
         )
-      ) : currentView === "producer-page" && selectedProducer ? (
+      ) : currentView === "producer-page" ? selectedProducer ? (
         /* Tela 02 - Página Individual do Produtor */
 
+        <>
+        <EstadoCatalogo carregando={carregandoCatalogo} erro={erroCatalogo} onRetry={recarregarCatalogo} />
         <ProducerPage
           producer={selectedProducer}
-          products={products}
+          products={activeProducts}
           cart={cart}
           onBack={abrirVitrine}
           onAddToCart={adicionarProdutoNaSacola}
@@ -377,10 +387,21 @@ export default function App() {
           onSelectProducer={abrirProdutor}
           onOpenDetail={(product) => setSelectedProductForDetail(product)}
         />
+        </>
+      ) : (
+        <section className="shell py-8">
+          {carregandoCatalogo || erroCatalogo
+            ? <EstadoCatalogo carregando={carregandoCatalogo} erro={erroCatalogo} onRetry={recarregarCatalogo} />
+            : <p className="mb-4">Este produtor não está mais disponível.</p>}
+          <button className="button button-ghost" onClick={abrirVitrine}>Voltar à vitrine</button>
+        </section>
       ) : currentView === "producers-list" ? (
         /* Tela de Lojas dos Produtores (separada da tela inicial) */
 
         <ProducersListView
+          carregando={carregandoCatalogo}
+          erro={erroCatalogo}
+          onRetry={recarregarCatalogo}
           producers={publicProducers}
           products={activeProducts}
           onSelectProducer={abrirProdutor}
@@ -389,6 +410,10 @@ export default function App() {
       ) : (
         /* Tela 01 - Vitrine Principal */
         <ShowcaseView
+          semProdutos={activeProducts.length === 0}
+          carregando={carregandoCatalogo}
+          erro={erroCatalogo}
+          onRetry={recarregarCatalogo}
           sortedProducts={sortedProducts}
           producerById={producerById}
           cart={cart}
@@ -416,7 +441,7 @@ export default function App() {
         />
       )}
 
-      <footer className="site-footer">
+      <footer className="site-footer mt-auto">
         <div className="shell site-footer-row">
           <div className="site-footer-identity">
             <img src={associationLogo} alt="" />
@@ -476,13 +501,16 @@ export default function App() {
         <FloatingCartButton
           cartCount={cartCount}
           cartTotal={cartTotal}
-          onOpenCart={() => setCartOpen(true)}
+          onOpenCart={() => { recarregarCatalogo(); setCartOpen(true) }}
           shouldShake={cartShake}
         />
       )}
 
       {/* Tela 03 - Carrinho e Finalização */}
       <CartDrawer
+        validandoCatalogo={!catalogoConfirmado}
+        erroCatalogo={erroCatalogo}
+        onRetry={recarregarCatalogo}
         isOpen={
           cartOpen &&
           currentView !== "dashboard" &&
@@ -516,6 +544,7 @@ export default function App() {
         onOpenCart={() => {
           setSelectedProductForDetail(null)
 
+          recarregarCatalogo()
           setCartOpen(true)
         }}
       />

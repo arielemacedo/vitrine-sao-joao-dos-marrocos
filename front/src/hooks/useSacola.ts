@@ -28,11 +28,12 @@ export function useSacola(
   produtos: Product[],
 
   aoFalhar: (mensagem: string) => void,
+  catalogoConfirmado = true,
 ) {
   const [estado, setEstado] = useState<EstadoSacola>(() => ({
     contaId: null,
 
-    itens: carregarSacola(null, produtos),
+    itens: carregarSacola(null),
 
     nomeCliente: carregarNomeCliente(null),
   }))
@@ -44,9 +45,9 @@ export function useSacola(
   )
 
   const sacola = useMemo(
-    () => removerItensIndisponiveis(estado.itens, produtos),
+    () => catalogoConfirmado ? removerItensIndisponiveis(estado.itens, produtos) : estado.itens,
 
-    [estado.itens, produtos],
+    [estado.itens, produtos, catalogoConfirmado],
   )
 
   const itens = useMemo(
@@ -56,12 +57,11 @@ export function useSacola(
   )
 
   useEffect(() => {
-    setEstado((atual) => {
-      const itens = removerItensIndisponiveis(atual.itens, produtos)
-
-      return itens === atual.itens ? atual : { ...atual, itens }
-    })
-  }, [produtos])
+    if (!catalogoConfirmado || sacola === estado.itens) return
+    setEstado(atual => atual.contaId === estado.contaId && atual.itens === estado.itens
+      ? { ...atual, itens: sacola } : atual)
+    aoFalhar("Itens indisponíveis ou de demonstração foram removidos da sacola.")
+  }, [catalogoConfirmado, sacola, estado.itens, aoFalhar])
 
   useEffect(() => {
     try {
@@ -97,7 +97,7 @@ export function useSacola(
   const definirQuantidade = (produtoId: string, quantidade: number) => {
     const produto = porId.get(produtoId)
 
-    if (produto)
+    if (catalogoConfirmado && produto)
       atualizarItens((itens) =>
         definirQuantidadeNaSacola(itens, produto, quantidade),
       )
@@ -106,7 +106,7 @@ export function useSacola(
   const alterarQuantidade = (produtoId: string, variacao: number) => {
     const produto = porId.get(produtoId)
 
-    if (produto)
+    if (catalogoConfirmado && produto)
       atualizarItens((itens) =>
         alterarQuantidadeNaSacola(itens, produto, variacao),
       )
@@ -143,7 +143,7 @@ export function useSacola(
     adicionarItem(produtoId: string) {
       const produto = porId.get(produtoId)
 
-      if (!produto || produto.status !== "Ativo") return false
+      if (!catalogoConfirmado || !produto || produto.status !== "Ativo") return false
 
       atualizarItens((itens) =>
         definirQuantidadeNaSacola(
@@ -170,7 +170,7 @@ export function useSacola(
       setEstado({
         contaId,
 
-        itens: carregarSacola(contaId, produtos),
+        itens: carregarSacola(contaId),
 
         nomeCliente: carregarNomeCliente(contaId),
       })

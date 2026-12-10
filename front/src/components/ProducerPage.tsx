@@ -1,3 +1,5 @@
+import associationLogo from "../assets/logo-associacao.png"
+import { applyImageFallback } from "../utils/imageFallback"
 import React from "react"
 import { Producer, Product } from "../types"
 import { ProductCard } from "./ProductCard"
@@ -58,6 +60,7 @@ export const ProducerPage: React.FC<ProducerPageProps> = ({
             <div className="relative shrink-0">
               <img
                 src={producer.avatar}
+                onError={e => applyImageFallback(e.currentTarget, producer.avatar, associationLogo)}
                 alt={producer.name}
                 className="w-24 h-24 sm:w-32 sm:h-32 rounded-full object-cover shadow-md border-4 border-white"
               />

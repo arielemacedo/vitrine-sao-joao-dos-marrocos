@@ -396,3 +396,11 @@ Todas as respostas de erro seguem o mesmo formato:
 | 422    | `NENHUM_ITEM_VALIDO`      | pedido sem nenhum item disponível                                 |
 | 500    | `ERRO_INTERNO`            | erro inesperado (o detalhe aparece só no console do servidor)     |
 | 503    | `SERVICO_INDISPONIVEL`    | Supabase fora do ar                                               |
+
+## Ajustes locais para a integração da vitrine
+
+A cópia do grupo acrescenta `GET /api/produtores`, sem autenticação, retornando `{ dados: [...] }` com `id`, `nome`, `telefone`, `bio` e `fotoUrl`. Somente produtores autorizados e não administradores são incluídos, mesmo quando não têm produtos cadastrados.
+
+As consultas públicas de produtos e produtores percorrem as páginas do Supabase para não devolver uma lista truncada como catálogo completo. Detalhes e produtos públicos também excluem administradores. Não houve alteração de esquema do banco nem de políticas SQL.
+
+Essas alterações são locais. Para usar um serviço publicado, implante esta versão do backend no serviço correspondente; não é necessário alterar o repositório original da autora.
