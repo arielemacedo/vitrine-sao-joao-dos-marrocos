@@ -12,8 +12,14 @@ interface EstadoCatalogo {
 export function useCatalogoPublico() {
   const [estado, setEstado] = useState<EstadoCatalogo>({ activeProducts: [], publicProducers: [], carregando: true, carregado: false, erro: "" })
   const [revisao, setRevisao] = useState(0)
+  /**
+   * Com o catálogo já na tela, a atualização é silenciosa: os cards continuam
+   * visíveis e só são trocados quando a nova lista chega. O aviso de
+   * carregamento aparece apenas na primeira carga ou ao tentar de novo após erro.
+   * Preço e disponibilidade são revalidados pelo backend no envio do pedido.
+   */
   const recarregar = () => {
-    setEstado(atual => ({ ...atual, carregando: true, erro: "" }))
+    setEstado(atual => atual.carregado ? atual : { ...atual, carregando: true, erro: "" })
     setRevisao(atual => atual + 1)
   }
   useEffect(() => {
@@ -21,7 +27,8 @@ export function useCatalogoPublico() {
     carregarCatalogo()
       .then(catalogo => { if (ativo) setEstado({ ...catalogo, carregando: false, carregado: true, erro: "" }) })
       .catch((erro: unknown) => {
-        if (ativo) setEstado(atual => ({ ...atual, carregando: false, erro: erro instanceof Error ? erro.message : "Não foi possível carregar o catálogo." }))
+        // Falha numa atualização em segundo plano mantém a última lista sem aviso; a próxima tentativa é automática.
+        if (ativo) setEstado(atual => atual.carregado ? atual : { ...atual, carregando: false, erro: erro instanceof Error ? erro.message : "Não foi possível carregar o catálogo." })
       })
     return () => { ativo = false }
   }, [revisao])

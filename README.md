@@ -178,7 +178,7 @@ A importação organiza os dois projetos no mesmo repositório; a integração d
 
 Não há retorno silencioso aos produtos demonstrativos: falhas mostram uma mensagem e nova tentativa; um banco sem produtos mostra uma vitrine vazia. A lista é atualizada ao voltar à aba, a cada minuto enquanto visível, ao navegar entre as telas públicas, após aprovação e ao abrir a sacola. Isso não equivale a atualização em tempo real.
 
-A sacola só remove produtos apagados, inativos ou indisponíveis após receber um catálogo completo bem-sucedido. Carregamento e erros preservam o armazenamento. Itens antigos de demonstração são removidos nessa confirmação, com aviso, sem apagar outras chaves do navegador. Quantidades e subtotais usam os preços/unidades atuais. O envio fica bloqueado enquanto a atualização está pendente ou falhou.
+A sacola só remove produtos apagados, inativos ou indisponíveis após receber um catálogo completo bem-sucedido. Carregamento e erros preservam o armazenamento. Itens antigos de demonstração são removidos nessa confirmação, com aviso, sem apagar outras chaves do navegador. Quantidades e subtotais usam os preços/unidades atuais. O aviso de carregamento e o bloqueio do envio só aparecem na primeira carga (ou na nova tentativa após um erro). Com o catálogo já na tela, as atualizações são silenciosas: os cards continuam visíveis e uma falha mantém a última lista, sem aviso; preço e disponibilidade são revalidados pelo backend no envio do pedido.
 
 O envio de cada pedido usa o endpoint `/pedidos/whatsapp`, que revalida preço e disponibilidade no momento do pedido. O front não monta mais a mensagem nem calcula os valores enviados ao produtor; se o total mudar ou algum item for descartado, a sacola mostra um aviso.
 
