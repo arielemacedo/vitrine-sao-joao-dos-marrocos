@@ -408,9 +408,9 @@ img { display: block; max-width: 100%; }
 @media (max-width: 767px) {
   .home-showcase-banner .compact-banner-inner { flex-wrap: wrap; }
   .home-showcase-banner .compact-banner-content { width: 100%; }
-  .home-showcase-banner .home-producers-button { margin-left: auto; }
+  .home-showcase-banner .home-producers-button { margin-left: 0; margin-right: auto; }
   .home-showcase-banner .compact-banner-content h1 { font-size: 22px; }
-  .home-showcase-banner .compact-banner-content p { font-size: 13px; line-height: 1.5; }
+  .home-showcase-banner .compact-banner-content p { font-size: 12px; line-height: 1.5; }
 }
 @media (max-width: 600px) {
   .producers-banner .compact-banner-inner, .home-showcase-banner .compact-banner-inner { flex-wrap: wrap; gap: 12px; }
