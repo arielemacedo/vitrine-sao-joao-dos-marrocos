@@ -175,12 +175,14 @@ img { display: block; max-width: 100%; }
 .catalog-sort > svg:first-child { position: absolute; left: 10px; color: var(--forest); pointer-events: none; }
 .sort-control.catalog-sort select { padding-left: 32px; }
 @media (min-width: 768px) {
+  .header .header-inner { height: 70px; }
+  .header .brand img { width: 48px; height: 48px; }
   .home-showcase-banner .compact-banner-inner,
-  .producers-banner .compact-banner-inner { min-height: 210px; padding: 36px 32px; }
+  .producers-banner .compact-banner-inner { min-height: 180px; padding: 28px 30px; }
   .home-showcase-banner .compact-banner-content h1,
-  .producers-banner .compact-banner-content h1 { font-size: clamp(32px, 3vw, 40px); line-height: 1.15; margin-bottom: 12px; }
+  .producers-banner .compact-banner-content h1 { font-size: clamp(28px, 2.6vw, 34px); line-height: 1.15; margin-bottom: 10px; }
   .home-showcase-banner .compact-banner-content p,
-  .producers-banner .compact-banner-content p { font-size: 16px; line-height: 1.6; max-width: 620px; }
+  .producers-banner .compact-banner-content p { font-size: 15px; line-height: 1.5; max-width: 620px; }
   .home-showcase-banner .home-banner-brand-space,
   .producers-banner .home-banner-brand-space { display: none; }
   .home-showcase-banner .home-producers-button { display: none; }
@@ -189,7 +191,7 @@ img { display: block; max-width: 100%; }
   .home-products .catalog-search-group,
   .producer-directory .catalog-search-group { grid-column: auto; }
   .home-products .categories { gap: 10px; padding-block: 4px 14px; }
-  .home-products .categories button { flex: 1 0 auto; min-height: 46px; padding: 10px 18px; border-radius: 12px; }
+  .home-products .categories button { flex: 1 0 auto; min-height: 40px; padding: 8px 14px; border-radius: 10px; font-size: 12px; }
   .home-products .categories-bar { box-shadow: none; }
 }
 .catalog-filters { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: min(100%, 380px); box-shadow: 0 8px 24px rgba(23,63,42,.14); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: white; }
@@ -403,6 +405,13 @@ img { display: block; max-width: 100%; }
 .producer-back-button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 14px; border: 1px solid rgba(255,255,255,.35); border-radius: 7px; background: rgba(11,45,29,.3); color: white; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .producer-back-button:hover { background: rgba(255,255,255,.14); }
 .producer-back-button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+@media (max-width: 767px) {
+  .home-showcase-banner .compact-banner-inner { flex-wrap: wrap; }
+  .home-showcase-banner .compact-banner-content { width: 100%; }
+  .home-showcase-banner .home-producers-button { margin-left: auto; }
+  .home-showcase-banner .compact-banner-content h1 { font-size: 22px; }
+  .home-showcase-banner .compact-banner-content p { font-size: 13px; line-height: 1.5; }
+}
 @media (max-width: 600px) {
   .producers-banner .compact-banner-inner, .home-showcase-banner .compact-banner-inner { flex-wrap: wrap; gap: 12px; }
   .producer-back-button { min-height: 36px; padding: 6px 10px; font-size: 11px; }
