@@ -5,7 +5,6 @@ const auth = load('src/services/autenticacao.ts')
 const sessao = load('src/services/sessao.ts')
 const admin = load('src/services/admin.ts')
 const { useCatalogoManager } = load('src/hooks/useCatalogoManager.ts')
-const { INITIAL_PRODUCERS, INITIAL_PRODUCTS } = load('src/data/mockData.ts')
 const { ProducerLoginModal } = load('src/components/ProducerLoginModal.tsx')
 const perfil = { id: 'real-1', nome: 'Produtora Teste', email: 'teste@example.com', telefone: '86999999999', fotoUrl: 'foto.webp', bio: null, admin: false, autorizado: false, criadoEm: '2026-12-09T00:00:00Z' }
 const json = (value, status=200) => new Response(JSON.stringify(value), { status })
@@ -29,19 +28,19 @@ test('listas administrativas leem dados e pendentes recebem autorização falsa'
   assert.equal((await admin.listarProdutoresAdmin())[0].id, perfil.id)
 })
 
-test('painel carrega uma lista completa sem duplicar nem alterar catálogo público', async () => {
+test('painel carrega uma lista completa sem duplicar nem buscar produtos do produtor', async () => {
   iniciar()
   let approved = false
   let aprovacoes = 0
+  const urls = []
   global.fetch = async (url, options) => {
+    urls.push(url)
     if (options.method === 'PATCH') { aprovacoes++; approved = true; return json(perfil) }
     return json({ dados: [{ ...perfil, autorizado: approved }] })
   }
   const options = { onToast() {}, onAccountSwitch() {}, onRemoveFromCart() {} }
   const hook = () => render(() => useCatalogoManager(options))[0]
   let state = hook()
-  const produtosAntes = state.activeProducts.map(p => p.id)
-  const publicosAntes = state.publicProducers.map(p => p.id)
   state.entrarNaConta({ id: 'admin-real', admin: true, name: 'Admin' })
   state = hook()
   const cleanups = runEffects()
@@ -49,15 +48,13 @@ test('painel carrega uma lista completa sem duplicar nem alterar catálogo públ
   state = hook()
   assert.equal(state.produtoresAdmin.length, 1)
   assert.equal(state.produtoresAdmin[0].authorized, false)
-  assert.deepEqual(state.activeProducts.map(p => p.id), produtosAntes)
-  assert.deepEqual(state.publicProducers.map(p => p.id), publicosAntes)
-  assert.ok(produtosAntes.length > 0)
   await state.aprovarCadastro(perfil.id)
   state = hook()
   assert.equal(state.produtoresAdmin[0].authorized, true)
   await assert.rejects(state.aprovarCadastro(perfil.id), /já está aprovado/)
   assert.equal(aprovacoes, 1)
-  assert.deepEqual(state.publicProducers.map(p => p.id), publicosAntes)
+  assert.ok(!urls.some(url => url.includes('/meus-produtos')))
+  assert.deepEqual(state.products, [])
   cleanups.forEach(fn => fn())
 })
 
