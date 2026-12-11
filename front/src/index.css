@@ -494,7 +494,7 @@ img { display: block; max-width: 100%; }
 
 @media (max-width: 767px) {
   .mobile-menu-backdrop { position: fixed; inset: 0; z-index: 1; border: 0; background: rgba(9,27,18,.4); }
-  .header .mobile-dropdown { position: fixed; z-index: 2; top: 0; right: 0; width: min(300px, 85vw); overflow-y: auto; box-shadow: 0 8px 28px #091b121c; animation: compact-menu-enter 180ms ease-out; height: 100dvh; max-height: 100dvh; padding: 0 12px max(20px, env(safe-area-inset-bottom)); border: 0; border-left: 1px solid rgba(255,255,255,.4); border-radius: 0; background: rgba(255,253,248,.76); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+  .header .mobile-dropdown { position: fixed; z-index: 2; top: 0; right: 0; width: min(300px, 85vw); overflow-y: auto; box-shadow: 0 8px 28px #091b121c; animation: compact-menu-enter 180ms ease-out; height: 100dvh; max-height: 100dvh; padding: 0 12px max(20px, env(safe-area-inset-bottom)); border: 0; border-left: 1px solid rgba(255,255,255,.4); border-radius: 0; background: rgba(255,253,248,.76); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
   .mobile-menu-heading { display: flex; align-items: center; justify-content: space-between; min-height: 52px; margin: 0 -12px 12px; padding: 6px 16px; background: var(--forest); color: #ffffff; font-size: 17px; }
   .mobile-menu-heading button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 8px; background: rgba(255,255,255,.1); color: #ffffff; cursor: pointer; }
 }
