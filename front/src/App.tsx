@@ -330,8 +330,6 @@ export default function App() {
         currentView={currentView}
       />
 
-      {currentView === "showcase" && renderizarCategorias("categories shell")}
-
       {/* VIEW SWITCHER */}
       {currentView === "dashboard" && authenticatedProducer ? (
         /* Tela 05 - Painel do Produtor */
@@ -426,6 +424,7 @@ export default function App() {
       ) : (
         /* Tela 01 - Vitrine Principal */
         <ShowcaseView
+          categorias={renderizarCategorias("categories")}
           semProdutos={activeProducts.length === 0}
           carregando={carregandoCatalogo}
           erro={erroCatalogo}

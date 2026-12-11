@@ -5,6 +5,7 @@ import { CATEGORIAS_PRODUTO } from "../data/tiposProduto"
 import { OrdemProdutos } from "../utils/catalogo"
 import { ProductCard } from "./ProductCard"
 import {
+  ArrowDownUp,
   ChevronDown,
   Search,
   ShoppingBag,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react"
 
 interface ShowcaseViewProps {
+  categorias?: React.ReactNode
   semProdutos?: boolean
   carregando?: boolean
   erro?: string
@@ -44,6 +46,7 @@ interface ShowcaseViewProps {
 }
 
 export const ShowcaseView: React.FC<ShowcaseViewProps> = ({
+  categorias,
   sortedProducts,
   producerById,
   cart,
@@ -86,20 +89,13 @@ export const ShowcaseView: React.FC<ShowcaseViewProps> = ({
             </div>
             <button
               type="button"
-              className="producer-back-button"
+              className="producer-back-button home-producers-button"
               onClick={onAbrirProdutores}
             >
               <Store size={16} aria-hidden="true" /> Ver produtores
             </button>
           </div>
           <div className="compact-banner-bg" aria-hidden="true" />
-        </div>
-        <div className="section-heading flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-4 sm:mb-6">
-          <div>
-            <h2 style={{ fontSize: "clamp(24px, 3vw, 30px)" }}>
-              Nossos Produtos
-            </h2>
-          </div>
         </div>
 
         <div className="catalog-layout">
@@ -115,14 +111,10 @@ export const ShowcaseView: React.FC<ShowcaseViewProps> = ({
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
                 </label>
-                <span className="catalog-result-count">
-                  {sortedProducts.length}{" "}
-                  {sortedProducts.length === 1 ? "resultado" : "resultados"}
-                </span>
               </div>
               <div className="catalog-toolbar-actions">
-                <label className="sort-control">
-                  <span>Ordenar por:</span>
+                <label className="sort-control catalog-sort">
+                  <ArrowDownUp size={14} aria-hidden="true" />
                   <select
                     aria-label="Ordenar produtos"
                     value={sortOrder}
@@ -258,6 +250,8 @@ export const ShowcaseView: React.FC<ShowcaseViewProps> = ({
                 </div>
               )}
             </div>
+
+            <div className="categories-bar">{categorias}</div>
 
             {/* Grade de Produtos (2 POR TELA NO CELULAR) */}
             <div

@@ -6,6 +6,7 @@ import { Product, Producer } from "../types"
 import { gerarLinkContatoWhatsApp } from "../utils/whatsapp"
 import {
   ArrowLeft,
+  ArrowDownUp,
   ChevronDown,
   Phone,
   Search,
@@ -96,13 +97,10 @@ export const ProducersListView: React.FC<ProducersListViewProps> = ({
               <input aria-label="Buscar produtores" placeholder="Buscar produtor..." type="search"
                 value={searchQuery} onChange={event => setSearchQuery(event.target.value)} />
             </label>
-            <span className="catalog-result-count">
-              {visibleProducers.length} {visibleProducers.length === 1 ? "produtor" : "produtores"}
-            </span>
           </div>
           <div className="catalog-toolbar-actions">
-            <label className="sort-control">
-              <span>Ordenar por:</span>
+            <label className="sort-control catalog-sort">
+              <ArrowDownUp size={14} aria-hidden="true" />
               <select aria-label="Ordenar produtores" value={sortOrder} onChange={event => setSortOrder(event.target.value)}>
                 <option value="name-asc">Nome (A–Z)</option>
                 <option value="name-desc">Nome (Z–A)</option>

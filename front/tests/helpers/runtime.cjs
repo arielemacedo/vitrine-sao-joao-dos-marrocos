@@ -78,7 +78,7 @@ function load(file) {
 
     if (name === "lucide-react") return {}
 
-    if (/\.(png|jpe?g|webp|avif|css)$/.test(name)) return name
+    if (/\.(png|jpe?g|webp|avif|svg|css)$/.test(name)) return name
 
     const base = path.resolve(path.dirname(file), name)
 
