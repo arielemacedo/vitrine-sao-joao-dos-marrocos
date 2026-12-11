@@ -157,9 +157,9 @@ test('sacola não abre WhatsApp nem apaga itens durante verificação ou falha d
   iniciar()
   let opened = 0, removed = 0
   window.open = () => { opened++ }
-  const props = { isOpen: true, cart: { [produto.id]: 1 }, products: [api.converterProduto(produto)], producers: [api.converterProdutorPublico(produtor)], clientName: 'Cliente', validandoCatalogo: true, erroCatalogo: 'Sem conexão', onClose(){}, onUpdateQuantity(){}, onRemoveItem(){removed++}, onClearCart(){removed++}, setClientName(){}, onSelectProducer(){} }
+  const props = { isOpen: true, cart: { [produto.id]: 1 }, products: [api.converterProduto(produto)], producers: [api.converterProdutorPublico(produtor)], clientName: 'Cliente', validandoCatalogo: true, erroCatalogo: 'Sem conexão', onClose(){}, onUpdateQuantity(){}, onRemoveItem(){removed++}, setClientName(){}, onSelectProducer(){} }
   const tree = render(CartDrawer,props)
-  const enviar = tree.find(n => n.type === 'button' && n.props.style?.color === '#ffffff')
+  const enviar = tree.find(n => n.type === 'button' && n.props.title?.startsWith('Enviar pedido para'))
   assert.ok(enviar)
   assert.equal(enviar.props.disabled,true)
   enviar.props.onClick()

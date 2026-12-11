@@ -400,7 +400,7 @@ img { display: block; max-width: 100%; }
 
 .cart-drawer .drawer-header { flex-shrink: 0; }
 .cart-drawer .drawer-content { min-height: 0; overscroll-behavior: contain; }
-.cart-drawer .drawer-footer { flex-shrink: 0; max-height: 65%; overflow-y: auto; padding-bottom: max(24px, calc(env(safe-area-inset-bottom) + 16px)); }
+.cart-drawer .drawer-footer { flex-shrink: 0; max-height: 65%; overflow-y: auto; padding-bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px)); }
 
 .cart-name-dialog { position: fixed; inset: 0; width: min(380px, calc(100% - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow-y: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 20px 60px #091b1226; }
 .cart-name-dialog::backdrop { background: rgba(9,27,18,.5); }

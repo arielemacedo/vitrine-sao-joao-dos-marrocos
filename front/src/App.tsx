@@ -114,7 +114,6 @@ export default function App() {
     alterarQuantidade,
     adicionarItem,
     removerItem,
-    limparSacola,
     trocarConta,
   } = useSacola(activeProducts, setToast, catalogoConfirmado)
 
@@ -539,7 +538,6 @@ export default function App() {
         producers={publicProducers}
         onUpdateQuantity={alterarQuantidade}
         onRemoveItem={removerDaSacola}
-        onClearCart={limparSacola}
         clientName={clientName}
         setClientName={setClientName}
         onSelectProducer={abrirProdutor}

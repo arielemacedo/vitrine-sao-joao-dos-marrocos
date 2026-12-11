@@ -66,8 +66,8 @@ O projeto não inclui `robots.txt` nem estabelece restrições de rastreamento p
 - Novos produtos entram ativos; somente o próprio produtor pode editá-los, excluí-los ou mudar a situação pelo aplicativo.
 - Produtos inativos ou excluídos saem da sacola e não entram nos pedidos do WhatsApp.
 - Preços aceitam vírgula ou ponto, com até duas casas decimais. Unidades aceitam inteiros de 1 a 999; kg aceita de 0,001 a 999, com até três casas decimais.
-- O pedido é separado por produtor. Ao abrir o WhatsApp, somente os itens dos pedidos abertos são removidos; pop-ups bloqueados permanecem na sacola para nova tentativa. A abertura não confirma o envio da mensagem.
-- O nome do cliente é solicitado antes do envio. Telefones brasileiros são validados com DDD e normalizados para o WhatsApp.
+- O pedido é separado por produtor e cada um tem o seu botão de envio. O botão chama `POST /pedidos/whatsapp` só com `produtoId` e `quantidade`; o backend recalcula preços, descarta itens indisponíveis e devolve a mensagem e o link. Ao abrir o WhatsApp, somente os itens daquele produtor são removidos; pop-ups bloqueados ou falhas da API mantêm os itens na sacola. A abertura não confirma o envio da mensagem.
+- O nome do cliente (2 a 80 caracteres) é solicitado antes do envio. Telefones brasileiros são validados com DDD e normalizados para o WhatsApp.
 - Alterações de produtos e perfis só são confirmadas na tela após persistência local; erros de armazenamento são apresentados ao usuário.
 
 `npm test` cobre regressões de regras e handlers com simulações de navegador. Esses testes não substituem a verificação visual e de pop-ups em um celular real. A API valida as permissões das ações administrativas; as operações de produtos e perfil ainda são locais e aguardam integração.
@@ -133,7 +133,7 @@ Revisão feita sobre o frontend atual e os contratos do backend da equipe no com
 - Foram removidas 23 regras CSS antigas sem referências nas telas atuais. Estilos em uso e dependências foram mantidos. A sacola fechada usa `inert`/`aria-hidden`, impedindo foco e interação nos controles que estão fora da tela.
 - O carregador de testes está em `tests/helpers/runtime.cjs`, compartilhado pelos testes de regras e de revisão. Ele simula React e não substitui testes no navegador.
 
-Nomenclatura: português para regras de negócio (`carregarProdutos`, `obterCategoriaDoTipo`, `quantidadeValida`, `normalizarTelefone`, `gerarLinkPedidoWhatsApp`); inglês para componentes e termos comuns (`Header`, `ProductCard`, `props`, `onClick`, `fallback`). Os modelos `Product`/`Producer` e as propriedades dos componentes foram mantidos. Dados públicos não exigem e-mail nem senha; credenciais continuam presentes somente nas contas fictícias de demonstração.
+Nomenclatura: português para regras de negócio (`carregarProdutos`, `obterCategoriaDoTipo`, `quantidadeValida`, `normalizarTelefone`, `gerarPedidoWhatsApp`); inglês para componentes e termos comuns (`Header`, `ProductCard`, `props`, `onClick`, `fallback`). Os modelos `Product`/`Producer` e as propriedades dos componentes foram mantidos. Dados públicos não exigem e-mail nem senha; credenciais continuam presentes somente nas contas fictícias de demonstração.
 
 ### Pontos ainda necessários na integração
 
@@ -147,8 +147,8 @@ Nomenclatura: português para regras de negócio (`carregarProdutos`, `obterCate
 | Tipos/categorias | A tabela local corresponde ao backend atual. `/tipos` retorna nomes; a relação com categoria precisa ser mantida coerente ou disponibilizada pela API. |
 | Lista de produtores | Falta `GET /api/produtores` público, com apenas produtores autorizados e seus campos públicos. Não usar a rota administrativa na vitrine. |
 | Filtros múltiplos | A interface aceita várias categorias; a consulta da API aceita uma categoria por vez. Manter a combinação no frontend inicialmente ou combinar uma ampliação do contrato. |
-| Pedidos | Substituir a preparação exclusivamente local por `/pedidos/whatsapp`, revalidando preço/disponibilidade e tratando itens indisponíveis e pop-ups após operações assíncronas. |
-| Mensagem | A mensagem do backend ainda difere do texto aprovado na interface. Unificar o formato sem duplicar regras de cálculo. |
+| Pedidos | Concluído: cada pedido usa `/pedidos/whatsapp`, que revalida preço e disponibilidade; a aba é aberta no clique para evitar bloqueio de pop-up após a chamada assíncrona. |
+| Mensagem | Concluído: o texto aprovado (resumo pontilhado) passou a ser montado só no backend. |
 
 A revisão não reativou a integração, não modificou a API hospedada e não incluiu recursos de rejeição/exclusão administrativa que não fazem parte da tela atual.
 
@@ -180,7 +180,7 @@ Não há retorno silencioso aos produtos demonstrativos: falhas mostram uma mens
 
 A sacola só remove produtos apagados, inativos ou indisponíveis após receber um catálogo completo bem-sucedido. Carregamento e erros preservam o armazenamento. Itens antigos de demonstração são removidos nessa confirmação, com aviso, sem apagar outras chaves do navegador. Quantidades e subtotais usam os preços/unidades atuais. O envio fica bloqueado enquanto a atualização está pendente ou falhou.
 
-A etapa da Pessoa 3 deve conectar a gestão privada à API, chamar a atualização pública após mutações e substituir o envio local pelo endpoint `/pedidos/whatsapp`, que revalida preço e disponibilidade no momento do pedido. A mensagem e o envio local atuais foram preservados nesta etapa.
+O envio de cada pedido usa o endpoint `/pedidos/whatsapp`, que revalida preço e disponibilidade no momento do pedido. O front não monta mais a mensagem nem calcula os valores enviados ao produtor; se o total mudar ou algum item for descartado, a sacola mostra um aviso.
 
 No backend do grupo foi adicionada a rota pública de produtores e a leitura completa por páginas. Use essa versão local para testar; o Render original não recebe essas alterações automaticamente. Não houve migração do banco nem alteração no repositório da colega.
 

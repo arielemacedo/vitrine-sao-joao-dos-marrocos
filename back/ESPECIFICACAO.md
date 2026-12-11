@@ -529,7 +529,7 @@ Resposta `200`:
       ],
       "total": 12.5,
       "mensagem": "Olá, Maria da Silva! ...",
-      "urlWhatsapp": "https://wa.me/5589999123456?text=Ol%C3%A1%2C..."
+      "urlWhatsapp": "https://api.whatsapp.com/send?phone=5589999123456&text=Ol%C3%A1!..."
     }
   ],
   "itensIndisponiveis": [
@@ -545,20 +545,29 @@ Se nenhum item for válido, retorna `422 NENHUM_ITEM_VALIDO`, com `itensIndispon
 **Formato da mensagem:**
 
 ```
-Olá, Maria da Silva! Estou interessada(o) em comprar alguns dos seus produtos.
+Olá! Tudo bem? 😊
 
-Cliente: João Pereira
+Gostaria de fazer um pedido:
 
-Itens:
-- Banana (Banana Prata): 2,5 KG x R$ 5,00 = R$ 12,50
-- Doce de Buriti (Doce de Buriti): 3 UN x R$ 8,00 = R$ 24,00
+*Nome:* João Pereira
 
-Total: R$ 36,50
+━━━━━━━━━━━━━━
+*RESUMO DO PEDIDO*
 
-Aguardo o retorno sobre a disponibilidade dos produtos para combinar pagamento e entrega.
+2,5 kg Banana ................. R$ 12,50
+3x Doce de Buriti ............. R$ 24,00
+
+━━━━━━━━━━━━━━
+*TOTAL: R$ 36,50*
+
+Como podemos combinar a entrega ou retirada e o pagamento?
+
+Obrigada pela atenção! 💚
 ```
 
-Valores em formato brasileiro (`R$ 1.234,56`, via `Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })`), quantidades com vírgula decimal e sem zeros à direita. A URL usa `https://wa.me/55{telefone}?text={mensagem codificada com encodeURIComponent}`.
+Cada linha do resumo traz a quantidade (`Nx` para UN, `N kg` para KG), o nome e o subtotal, separados por pontos até completar 30 caracteres (no mínimo 3 pontos). O frontend envia um pedido por vez, só com os itens de um produtor, e apenas abre o `urlWhatsapp` devolvido.
+
+Valores em formato brasileiro (`R$ 1.234,56`, via `Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })`), quantidades com vírgula decimal e sem zeros à direita. A URL usa `https://api.whatsapp.com/send?phone=55{telefone}&text={mensagem codificada com encodeURIComponent}`. Não use `wa.me`: o redirecionamento dele corrompe emojis da mensagem.
 
 ---
 

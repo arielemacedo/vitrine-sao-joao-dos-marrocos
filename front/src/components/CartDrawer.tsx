@@ -5,7 +5,8 @@ import { passoQuantidade, somarValoresMonetarios } from "../utils/quantidades"
 import React, { useEffect, useRef, useState } from "react"
 import { Product, Producer } from "../types"
 import { formatUnit, formatCurrency } from "../utils/format"
-import { gerarLinkPedidoWhatsApp } from "../utils/whatsapp"
+import { gerarPedidoWhatsApp } from "../services/pedidos"
+import { ErroApi } from "../services/api"
 import {
   X,
   Plus,
@@ -14,7 +15,6 @@ import {
   ShoppingBag,
   MessageCircle,
   ChevronRight,
-  Send,
   CheckCircle2,
 } from "lucide-react"
 
@@ -29,7 +29,6 @@ interface CartDrawerProps {
   producers: Producer[]
   onUpdateQuantity: (productId: string, delta: number) => void
   onRemoveItem: (productId: string) => void
-  onClearCart: () => void
   clientName: string
   setClientName: (name: string) => void
   onSelectProducer: (producerId: string) => void
@@ -43,7 +42,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   producers,
   onUpdateQuantity,
   onRemoveItem,
-  onClearCart,
   clientName,
   setClientName,
   onSelectProducer,
@@ -51,7 +49,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 }) => {
   const nameDialog = useRef<HTMLDialogElement>(null)
   const [nameError, setNameError] = useState(false)
-  const [pendingRecipient, setPendingRecipient] = useState<Producer | "all" | null>(null)
+  const [pendingRecipient, setPendingRecipient] = useState<Producer | null>(null)
   useEffect(() => {
     if (!isOpen) {
       setPendingRecipient(null)
@@ -66,7 +64,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       dialog.close()
     }
   }, [pendingRecipient, isOpen])
-  const [batchSentStatus, setBatchSentStatus] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [enviandoId, setEnviandoId] = useState<string | null>(null)
 
   const cartItems = React.useMemo(() => {
     const producerIds = new Set(producers.map(producer => producer.id))
@@ -77,54 +76,64 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const producerGroups = React.useMemo(() => agruparItensPorProdutor(cartItems, producers), [cartItems, producers])
   const grandTotal = somarValoresMonetarios(producerGroups.map(grupo => grupo.subtotal))
 
-  const openProducerOrder = (producer: Producer): boolean => {
-    if (validandoCatalogo) return false
-    try {
-      const url = gerarLinkPedidoWhatsApp(producer, clientName, cartItems)
-      if (!url) return false
-      const opened = window.open(url, "_blank")
-      if (!opened) {
-        setBatchSentStatus("O navegador bloqueou o WhatsApp. Permita pop-ups ou use o envio individual. Os itens não abertos continuam na sacola.")
-        return false
-      }
-      opened.opener = null
-      return true
-    } catch (error) {
-      setBatchSentStatus(error instanceof Error ? error.message : "Não foi possível abrir o WhatsApp.")
-      return false
-    }
-  }
-
-  const handleSendIndividualWhatsApp = (producer: Producer) => {
-    if (validandoCatalogo) return
-    if (!clientName.trim()) {
+  /**
+   * RF14: o pedido é montado pelo backend com o preço atual do banco. O front
+   * envia só produtoId e quantidade e abre o link devolvido pela API.
+   */
+  const handleSendIndividualWhatsApp = async (producer: Producer) => {
+    if (validandoCatalogo || enviandoId) return
+    const nome = clientName.trim()
+    if (nome.length < 2) {
       setPendingRecipient(producer)
       setNameError(pendingRecipient !== null)
       return
     }
     setNameError(false)
     setPendingRecipient(null)
-    if (!openProducerOrder(producer)) return
-    cartItems.filter(item => item.product.producerId === producer.id).forEach(item => onRemoveItem(item.product.id))
-  }
+    const grupo = producerGroups.find(item => item.producer.id === producer.id)
+    if (!grupo) return
 
-  const handleSendAllOrders = () => {
-    if (validandoCatalogo) return
-    if (!clientName.trim()) {
-      setPendingRecipient("all")
-      setNameError(pendingRecipient !== null)
+    // Abre a aba ainda no clique: depois do await o navegador bloquearia o pop-up.
+    const janela = window.open("", "_blank")
+    if (!janela) {
+      setAviso("O navegador bloqueou o WhatsApp. Permita pop-ups e tente novamente. Os itens continuam na sacola.")
       return
     }
-    setNameError(false)
-    setPendingRecipient(null)
-    // Abre dentro do clique para preservar a ativação do usuário no navegador.
-    const openedGroups = producerGroups.filter(group => openProducerOrder(group.producer))
-    if (openedGroups.length === 0) return
-    if (openedGroups.length === producerGroups.length) {
-      onClearCart()
-      setBatchSentStatus(null)
-    } else {
-      openedGroups.forEach(group => group.items.forEach(item => onRemoveItem(item.product.id)))
+    janela.opener = null
+    const removerItensDoGrupo = () => grupo.items.forEach(item => onRemoveItem(item.product.id))
+    setEnviandoId(producer.id)
+    setAviso(null)
+    try {
+      const { pedidos, itensIndisponiveis } = await gerarPedidoWhatsApp(
+        nome,
+        grupo.items.map(item => ({ produtoId: item.product.id, quantidade: item.quantity })),
+      )
+      const pedido = pedidos.find(item => item.produtor.id === producer.id)
+      if (!pedido) throw new Error("Não foi possível montar o pedido deste produtor. Tente novamente.")
+      janela.location.href = pedido.urlWhatsapp
+      removerItensDoGrupo()
+
+      const avisos: string[] = []
+      if (itensIndisponiveis.length > 0) {
+        const nomes = itensIndisponiveis
+          .map(item => grupo.items.find(cartItem => cartItem.product.id === item.produtoId)?.product.name)
+          .filter(Boolean)
+        avisos.push(`${nomes.length > 0 ? nomes.join(", ") : "Alguns itens"} não ${nomes.length === 1 ? "está mais disponível e não foi incluído" : "estão mais disponíveis e não foram incluídos"} no pedido.`)
+      }
+      if (pedido.total !== grupo.subtotal) {
+        avisos.push(`O total foi atualizado com os preços atuais: ${formatCurrency(pedido.total)}.`)
+      }
+      if (avisos.length > 0) setAviso(avisos.join(" "))
+    } catch (error) {
+      janela.close()
+      if (error instanceof ErroApi && error.codigo === "NENHUM_ITEM_VALIDO") {
+        removerItensDoGrupo()
+        setAviso(`Os itens de ${producer.name} não estão mais disponíveis e foram removidos da sacola.`)
+      } else {
+        setAviso(error instanceof Error ? error.message : "Não foi possível gerar o pedido. Tente novamente.")
+      }
+    } finally {
+      setEnviandoId(null)
     }
   }
 
@@ -194,10 +203,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             </div>
           ) : (
             <>
-              {batchSentStatus && (
+              {aviso && (
                 <div role="status" className="p-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs rounded-lg flex items-center gap-2 animate-in fade-in">
                   <CheckCircle2 size={16} className="text-green-600 shrink-0" />
-                  <span>{batchSentStatus}</span>
+                  <span>{aviso}</span>
                 </div>
               )}
 
@@ -300,29 +309,30 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         ))}
                       </div>
 
-                      {/* Subtotal & MENOR Botão de Envio Individual */}
-                      <div className="bg-[#fffdf8] border-t border-[#dfe4dc] px-3.5 py-2.5 flex items-center justify-between gap-2">
-                        <div>
-                          <span className="text-[10px] text-[#677269] uppercase font-semibold block leading-tight">
-                            Subtotal ({group.items.length}{" "}
-                            {group.items.length === 1 ? "item" : "itens"})
+                      {/* Subtotal e envio do pedido deste produtor */}
+                      <div className="bg-[#fffdf8] border-t border-[#dfe4dc] px-3.5 py-3 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <span className="block text-[11px] text-[#677269] leading-tight">
+                            Subtotal · {group.items.length} {group.items.length === 1 ? "item" : "itens"}
                           </span>
-                          <strong className="text-sm font-serif font-bold text-[#173f2a]">
+                          <strong className="block font-serif text-lg font-bold text-[#173f2a] leading-tight whitespace-nowrap">
                             {formatCurrency(group.subtotal)}
                           </strong>
                         </div>
 
-                        {/* Envio individual disponível para pedidos de vários produtores */}
-                        {producerGroups.length > 1 && <button
+                        {/* Cada produtor recebe o seu pedido, montado pelo backend */}
+                        <button
                           type="button"
-                          disabled={validandoCatalogo}
+                          disabled={validandoCatalogo || enviandoId !== null}
+                          aria-busy={enviandoId === group.producer.id}
                           onClick={() => handleSendIndividualWhatsApp(group.producer)}
-                          className="inline-flex items-center gap-1.5 bg-[#edf4e9] hover:bg-[#dfead9] text-[#173f2a] border border-[#cbdcc3] font-bold px-2.5 py-1 rounded-md shadow-2xs text-[11px] cursor-pointer transition-colors"
+                          style={{ color: "#ffffff" }}
+                          className="inline-flex shrink-0 items-center gap-1.5 bg-[#2E7D32] hover:bg-[#245F28] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold px-3.5 py-2 rounded-lg shadow-sm text-xs cursor-pointer transition-colors"
                           title={`Enviar pedido para ${group.producer.name}`}
                         >
-                          <MessageCircle size={13} />
-                          <span>Enviar pedido</span>
-                        </button>}
+                          <MessageCircle size={15} />
+                          <span>{enviandoId === group.producer.id ? "Enviando..." : "Enviar pedido"}</span>
+                        </button>
                       </div>
                     </div>
                   )
@@ -332,35 +342,22 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           )}
         </div>
 
-        {/* Drawer Footer com BOTÃO GERAL DE ENVIO ESTILO AMAZON */}
+        {/* Drawer Footer: total geral (o envio é feito em cada pedido) */}
         {cartItems.length > 0 && (
-          <div className="drawer-footer border-t border-[#dfe4dc] bg-[#fffdf8] px-5 py-3.5 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#565959]">
-                Total de todos os pedidos:
-              </span>
-              <strong className="font-serif text-xl sm:text-2xl font-bold text-[#0f1111]">
+          <div className="drawer-footer border-t border-[#dfe4dc] bg-[#fffdf8] px-5 pt-3.5 shadow-[0_-8px_20px_rgba(23,63,42,0.06)]">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-[#cbdcc3] bg-[#f0f5ed] px-4 py-3">
+              <div className="min-w-0">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-[#3f7449]">
+                  Total
+                </span>
+                <span className="block text-[11px] text-[#677269]">
+                  {producerGroups.length} {producerGroups.length === 1 ? "pedido" : "pedidos"} · {totalItemsCount} {totalItemsCount === 1 ? "item" : "itens"}
+                </span>
+              </div>
+              <strong className="font-serif text-2xl font-bold text-[#173f2a] whitespace-nowrap">
                 {formatCurrency(grandTotal)}
               </strong>
             </div>
-
-            {/* BOTÃO GERAL DE ENVIO */}
-            <button
-              type="button"
-              disabled={validandoCatalogo}
-              onClick={handleSendAllOrders}
-              style={{ color: "#ffffff" }}
-              className="w-full bg-[#2E7D32] hover:bg-[#245F28] text-white py-3 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
-            >
-              <Send size={15} />
-              <span>
-                {producerGroups.length === 1 ? "Enviar pedido" : "Enviar pedidos"}
-              </span>
-            </button>
-
-            <p className="text-[10px] text-[#677269] text-center leading-tight">
-              Abre diretamente o WhatsApp de cada produtor com a lista dos itens formatada.
-            </p>
           </div>
         )}
       </aside>
@@ -369,18 +366,16 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         onClick={event => { if (event.target === event.currentTarget) { setPendingRecipient(null); setNameError(false) } }}>
         <form className="cart-name-form" onSubmit={event => {
           event.preventDefault()
-          if (!pendingRecipient) return
-          if (pendingRecipient === "all") handleSendAllOrders()
-          else handleSendIndividualWhatsApp(pendingRecipient)
+          if (pendingRecipient) handleSendIndividualWhatsApp(pendingRecipient)
         }}>
           <h2 id="cart-name-title">Como você se chama?</h2>
           <p>Seu nome acompanha o pedido enviado ao produtor.</p>
           <label htmlFor="client-name-input">Seu nome</label>
           <input id="client-name-input" type="text" autoComplete="name" autoFocus
-            placeholder="Digite seu nome" value={clientName} aria-required="true" aria-invalid={nameError}
+            placeholder="Digite seu nome" maxLength={80} value={clientName} aria-required="true" aria-invalid={nameError}
             aria-describedby={nameError ? "cart-name-error" : undefined}
             onChange={event => { setClientName(event.target.value); setNameError(false) }} />
-          {nameError && <p id="cart-name-error" role="alert" className="cart-name-error">Informe seu nome para continuar.</p>}
+          {nameError && <p id="cart-name-error" role="alert" className="cart-name-error">Informe seu nome (pelo menos 2 letras) para continuar.</p>}
           <button type="submit" className="cart-name-confirm"><MessageCircle size={17} />Continuar no WhatsApp</button>
           <button type="button" className="cart-name-cancel" onClick={() => { setPendingRecipient(null); setNameError(false) }}>Cancelar</button>
         </form>

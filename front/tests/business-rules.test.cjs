@@ -4,7 +4,6 @@ const fs = require("node:fs")
 const { load, nodes, render, reset } = require("./helpers/runtime.cjs")
 const { interpretarPrecoProduto, normalizarTelefone } = load("src/utils/validacao.ts")
 const { removerItensIndisponiveis } = load("src/utils/sacola.ts")
-const { gerarLinkPedidoWhatsApp } = load("src/utils/whatsapp.ts")
 const producer = { id: "prod-1", name: "João", phone: "86994419240" }
 const other = { id: "prod-2", name: "Maria", phone: "99985071314" }
 const product = { id: "a", name: "Alface", type: "Crespa", price: 3.5, unit: "UN", category: "Hortaliças", image: "photo", status: "Ativo", producerId: producer.id }
@@ -29,59 +28,78 @@ test("sacola exclui inativos, apagados e quantidades inválidas sem remover ativ
   const cart = { a: 2 }
   assert.equal(removerItensIndisponiveis(cart, [product]), cart)
 })
-test("pedido contém só produtos ativos do destinatário e soma o total correto", () => {
-  const url = gerarLinkPedidoWhatsApp(producer, " Ana ", [
-    { product, quantity: 2 }, { product: second, quantity: 5 },
-    { product: { ...product, id: "c", name: "Couve", status: "Inativo" }, quantity: 1 },
-  ])
-  const message = new URL(url).searchParams.get("text")
-  assert.ok(url.startsWith("https://wa.me/5586994419240?"))
-  assert.ok(message.includes("*Nome:* Ana"))
-  assert.ok(message.includes("7,00"))
-  assert.ok(!message.includes("Banana") && !message.includes("Couve"))
-  assert.equal(gerarLinkPedidoWhatsApp(producer, "", [{ product, quantity: 1 }]), "")
-  assert.equal(gerarLinkPedidoWhatsApp(other, "Ana", [{ product, quantity: 1 }]), "")
-})
 const { CartDrawer } = load("src/components/CartDrawer.tsx")
-function setupCart(open) {
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
+const pedidoApi = (produtorId, total, url = "https://wa.me/5586994419240?text=ok") => ({ produtor: { id: produtorId, nome: "João" }, itens: [], total, mensagem: "ok", urlWhatsapp: url })
+const novaJanela = () => ({ location: {}, close() { this.closed = true } })
+function setupCart(open = novaJanela, resposta = () => json({ pedidos: [pedidoApi(producer.id, 3.5)], itensIndisponiveis: [] })) {
   reset()
-  const removed = [], opened = []
-  let cleared = 0
-  global.window = { open: url => { opened.push(url); return open(opened.length) } }
-  const props = { isOpen: true, cart: { a: 1, b: 2 }, products: [product, second], producers: [producer, other], clientName: "Ana", onClose() {}, setClientName() {}, onUpdateQuantity() {}, onSelectProducer() {}, onRemoveItem: id => removed.push(id), onClearCart: () => cleared++ }
-  return { props, removed, opened, cleared: () => cleared, tree: render(CartDrawer, props) }
+  const removed = [], opened = [], requests = []
+  global.window = { open: (url, target) => { const janela = open(opened.length + 1); opened.push({ url, target, janela }); return janela } }
+  global.fetch = async (url, init) => { requests.push({ url, body: JSON.parse(init.body) }); return resposta() }
+  const props = { isOpen: true, cart: { a: 1, b: 2 }, products: [product, second], producers: [producer, other], clientName: "Ana", onClose() {}, setClientName() {}, onUpdateQuantity() {}, onSelectProducer() {}, onRemoveItem: id => removed.push(id) }
+  return { props, removed, opened, requests, tree: render(CartDrawer, props), rerender: () => render(CartDrawer, props) }
 }
-const allButton = tree => tree.find(node => node.type === "button" && node.props.style?.color === "#ffffff")
-test("envio individual remove apenas os itens do destinatário", () => {
-  const state = setupCart(() => ({}))
-  state.tree.find(node => node.props.title === "Enviar pedido para João").props.onClick()
-  assert.deepEqual(state.removed, ["a"])
-  assert.equal(state.cleared(), 0)
-})
-test("envio geral bem-sucedido limpa toda a sacola", () => {
-  const state = setupCart(() => ({}))
-  allButton(state.tree).props.onClick()
-  assert.equal(state.opened.length, 2)
-  assert.equal(state.cleared(), 1)
-})
-test("pop-ups bloqueados não apagam os itens; envio parcial remove somente os abertos", () => {
-  let state = setupCart(() => null)
-  allButton(state.tree).props.onClick()
-  assert.equal(state.cleared(), 0)
-  assert.deepEqual(state.removed, [])
-  state = setupCart(index => index === 1 ? {} : null)
-  allButton(state.tree).props.onClick()
-  assert.equal(state.cleared(), 0)
-  assert.deepEqual(state.removed, ["a"])
-})
-test("nome vazio não envia nem limpa; um produtor não mostra envio duplicado", () => {
-  const state = setupCart(() => ({}))
+const sendButton = (tree, name = "João") => tree.find(node => node.props.title === `Enviar pedido para ${name}`)
+const aviso = tree => tree.find(node => node.props.role === "status")
+test("não existe mais envio para todos; cada produtor tem o seu botão", () => {
+  const state = setupCart()
+  assert.ok(sendButton(state.tree, "João") && sendButton(state.tree, "Maria"))
+  assert.ok(!state.tree.some(node => node.type === "button" && JSON.stringify(node.children).includes("Enviar pedidos")))
   reset()
-  const tree = render(CartDrawer, { ...state.props, clientName: "  ", cart: { a: 1 } })
-  assert.ok(!tree.some(node => node.props.title === "Enviar pedido para João"))
-  allButton(tree).props.onClick()
-  assert.equal(state.opened.length, 0)
-  assert.equal(state.cleared(), 0)
+  assert.ok(sendButton(render(CartDrawer, { ...state.props, cart: { a: 1 } })), "um único produtor também tem botão")
+})
+test("envio individual pede o pedido ao backend e abre o link devolvido", async () => {
+  const state = setupCart()
+  await sendButton(state.tree).props.onClick()
+  assert.equal(state.requests.length, 1)
+  assert.equal(state.requests[0].url, "http://api.test/api/pedidos/whatsapp")
+  // Só id e quantidade: preço, nome e telefone vêm do banco.
+  assert.deepEqual(state.requests[0].body, { nomeCliente: "Ana", itens: [{ produtoId: "a", quantidade: 1 }] })
+  assert.equal(state.opened.length, 1)
+  assert.equal(state.opened[0].janela.location.href, "https://wa.me/5586994419240?text=ok")
+  assert.equal(state.opened[0].janela.opener, null)
+  assert.deepEqual(state.removed, ["a"])
+  assert.equal(aviso(state.rerender()), undefined)
+})
+test("pop-up bloqueado não chama a API nem apaga itens", async () => {
+  const state = setupCart(() => null)
+  await sendButton(state.tree).props.onClick()
+  assert.equal(state.requests.length, 0)
+  assert.deepEqual(state.removed, [])
+  assert.ok(aviso(state.rerender()))
+})
+test("falha da API fecha a aba e preserva a sacola", async () => {
+  const state = setupCart(undefined, () => json({ erro: { codigo: "ERRO_INTERNO", mensagem: "Falhou" } }, 500))
+  await sendButton(state.tree).props.onClick()
+  assert.equal(state.opened[0].janela.closed, true)
+  assert.deepEqual(state.removed, [])
+  assert.match(JSON.stringify(aviso(state.rerender())), /Falhou/)
+})
+test("nenhum item válido no backend remove os itens do produtor e avisa", async () => {
+  const state = setupCart(undefined, () => json({ erro: { codigo: "NENHUM_ITEM_VALIDO", mensagem: "Nenhum item do pedido está disponível", detalhes: [{ produtoId: "a", quantidade: 1, motivo: "INATIVO" }] } }, 422))
+  await sendButton(state.tree).props.onClick()
+  assert.equal(state.opened[0].janela.closed, true)
+  assert.deepEqual(state.removed, ["a"])
+  assert.match(JSON.stringify(aviso(state.rerender())), /não estão mais disponíveis/)
+})
+test("avisa quando o backend muda o total ou descarta itens", async () => {
+  const state = setupCart(undefined, () => json({ pedidos: [pedidoApi(producer.id, 4)], itensIndisponiveis: [{ produtoId: "a", quantidade: 1, motivo: "INATIVO" }] }))
+  await sendButton(state.tree).props.onClick()
+  const texto = JSON.stringify(aviso(state.rerender()))
+  assert.match(texto, /Alface não está mais disponível/)
+  assert.match(texto, /4,00/)
+})
+test("nome vazio ou curto não chama a API nem abre o WhatsApp", async () => {
+  for (const clientName of ["  ", "A"]) {
+    const state = setupCart()
+    reset()
+    const tree = render(CartDrawer, { ...state.props, clientName })
+    await sendButton(tree).props.onClick()
+    assert.equal(state.opened.length, 0)
+    assert.equal(state.requests.length, 0)
+    assert.deepEqual(state.removed, [])
+  }
 })
 const { default: App } = load("src/App.tsx")
 const { INITIAL_PRODUCERS, INITIAL_PRODUCTS } = load("src/data/mockData.ts")
@@ -141,15 +159,6 @@ test("cancelar perfil descarta rascunho ao reabrir", () => {
   assert.equal(tree.filter(node => node.type === "input")[0].props.value, INITIAL_PRODUCERS[0].name)
 })
 
-test("telefone inválido impede abrir pedido e preserva a sacola", () => {
-  const state = setupCart(() => ({}))
-  reset()
-  const tree = render(CartDrawer, { ...state.props, cart: { a: 1 }, producers: [{ ...producer, phone: "123" }] })
-  allButton(tree).props.onClick()
-  assert.equal(state.opened.length, 0)
-  assert.equal(state.cleared(), 0)
-  assert.deepEqual(state.removed, [])
-})
 
 test("uma unidade mostra só uma lixeira e remove; acima de uma, diminuir preserva o item", () => {
   const { ProductCard } = load("src/components/ProductCard.tsx")
@@ -163,29 +172,13 @@ test("uma unidade mostra só uma lixeira e remove; acima de uma, diminuir preser
   tree = render(ProductCard, { ...props, cartQuantity: 2 })
   tree.find(node => node.props["aria-label"] === "Diminuir quantidade de Alface").props.onClick()
   assert.equal(delta, -1)
-  const state = setupCart(() => ({}))
+  const state = setupCart()
   const remove = state.tree.filter(node => node.props["aria-label"] === "Remover Alface")
   assert.equal(remove.length, 1)
   remove[0].props.onClick()
   assert.deepEqual(state.removed, ["a"])
 })
 
-test("mensagem mantém o resumo pontilhado aprovado e os valores reais", () => {
-  const url = gerarLinkPedidoWhatsApp({ ...producer, name: "Dona Ariele" }, "Ariele", [
-    { product: { ...product, name: "Cheiro-verde", price: 2.5 }, quantity: 8 },
-    { product: { ...product, id: "c", name: "Tomate", unit: "KG", price: 7 }, quantity: 3 },
-    { product: { ...product, id: "d", name: "Couve", price: 4 }, quantity: 1 },
-  ])
-  const actual = new URL(url).searchParams.get("text").replace(/\u00a0/g, " ")
-  assert.ok(actual.startsWith("Olá! Tudo bem? 😊\n\nGostaria de fazer um pedido:"))
-  assert.ok(actual.includes("*Nome:* Ariele"))
-  assert.match(actual, /8x Cheiro-verde \.{3,} R\$ 20,00/)
-  assert.match(actual, /3 kg Tomate \.{3,} R\$ 21,00/)
-  assert.match(actual, /1x Couve \.{3,} R\$ 4,00/)
-  assert.ok(actual.includes("━━━━━━━━━━━━━━\n*RESUMO DO PEDIDO*"))
-  assert.ok(actual.includes("*TOTAL: R$ 45,00*"))
-  assert.ok(actual.endsWith("Obrigada pela atenção! 💚"))
-})
 
 const quantities = load("src/utils/quantidades.ts")
 test("kg admite frações até três casas; unidades e limites seguem as regras do backend", () => {
@@ -197,12 +190,6 @@ test("kg admite frações até três casas; unidades e limites seguem as regras 
   assert.equal(quantities.calcularSubtotal(9.9, 0.333), 3.3)
   assert.equal(quantities.formatarQuantidade(1.25), "1,25")
   assert.deepEqual(removerItensIndisponiveis({ a: 0.125 }, [{ ...product, unit: "KG" }]), { a: 0.125 })
-})
-test("pedido com fração mantém subtotal arredondado e quantidade em português", () => {
-  const url = gerarLinkPedidoWhatsApp(producer, "Ana", [{ product: { ...product, unit: "KG", price: 9.9 }, quantity: 0.333 }])
-  const message = new URL(url).searchParams.get("text")
-  assert.ok(message.includes("0,333 kg"))
-  assert.ok(message.includes("3,30"))
 })
 test("campo fracionado só confirma valores válidos no blur", () => {
   const { QuantityValue } = load("src/components/QuantityValue.tsx")

@@ -51,23 +51,35 @@ export function formatarQuantidade(quantidade: number): string {
   return formatoQuantidade.format(quantidade);
 }
 
-function montarMensagem(nomeProdutor: string, nomeCliente: string, itens: ItemPedidoResponseDto[], total: number) {
-  const linhas = itens.map(
-    (item) =>
-      `- ${item.nome} (${item.tipo}): ${formatarQuantidade(item.quantidade)} ${item.unidade} x ` +
-      `${formatarMoeda(item.preco)} = ${formatarMoeda(item.subtotal)}`,
-  );
+/** Linha do resumo: "8x Cheiro-verde ........ R$ 20,00" ou "1,5 kg Tomate .... R$ 10,50". */
+function linhaDoItem(item: ItemPedidoResponseDto): string {
+  const quantidade =
+    item.unidade === "KG" ? `${formatarQuantidade(item.quantidade)} kg` : `${item.quantidade}x`;
+  const rotulo = `${quantidade} ${item.nome}`;
+  const pontos = ".".repeat(Math.max(3, 30 - rotulo.length));
+  return `${rotulo} ${pontos} ${formatarMoeda(item.subtotal)}`;
+}
+
+/** Mensagem do WhatsApp no formato aprovado (resumo pontilhado). */
+export function montarMensagem(nomeCliente: string, itens: ItemPedidoResponseDto[], total: number): string {
   return [
-    `Olá, ${nomeProdutor}! Estou interessada(o) em comprar alguns dos seus produtos.`,
+    "Olá! Tudo bem? 😊",
     "",
-    `Cliente: ${nomeCliente}`,
+    "Gostaria de fazer um pedido:",
     "",
-    "Itens:",
-    ...linhas,
+    `*Nome:* ${nomeCliente}`,
     "",
-    `Total: ${formatarMoeda(total)}`,
+    "━━━━━━━━━━━━━━",
+    "*RESUMO DO PEDIDO*",
     "",
-    "Aguardo o retorno sobre a disponibilidade dos produtos para combinar pagamento e entrega.",
+    ...itens.map(linhaDoItem),
+    "",
+    "━━━━━━━━━━━━━━",
+    `*TOTAL: ${formatarMoeda(total)}*`,
+    "",
+    "Como podemos combinar a entrega ou retirada e o pagamento?",
+    "",
+    "Obrigada pela atenção! 💚",
   ].join("\n");
 }
 
@@ -112,13 +124,14 @@ export function montarPedidos(
   }
 
   const pedidos = [...grupos.values()].map(({ produtor, itens, total }) => {
-    const mensagem = montarMensagem(produtor.nome, nomeCliente, itens, Number(total) / 100);
+    const mensagem = montarMensagem(nomeCliente, itens, Number(total) / 100);
     return {
       produtor: { id: produtor.id, nome: produtor.nome },
       itens,
       total: Number(total) / 100,
       mensagem,
-      urlWhatsapp: `https://wa.me/55${produtor.telefone}?text=${encodeURIComponent(mensagem)}`,
+      // api.whatsapp.com direto: o redirecionamento do wa.me corrompe emojis (😊 vira �).
+      urlWhatsapp: `https://api.whatsapp.com/send?phone=55${produtor.telefone}&text=${encodeURIComponent(mensagem)}`,
     };
   });
 

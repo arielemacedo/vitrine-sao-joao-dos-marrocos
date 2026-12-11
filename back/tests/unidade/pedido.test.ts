@@ -91,22 +91,37 @@ describe("RF14 — montagem dos pedidos", () => {
 
     expect(pedidoMaria!.mensagem).toBe(
       [
-        "Olá, Maria da Silva! Estou interessada(o) em comprar alguns dos seus produtos.",
+        "Olá! Tudo bem? 😊",
         "",
-        "Cliente: João Pereira",
+        "Gostaria de fazer um pedido:",
         "",
-        "Itens:",
-        "- Banana (Banana Prata): 2,5 KG x R$ 5,00 = R$ 12,50",
-        "- Doce de Buriti (Doce de Buriti): 3 UN x R$ 8,00 = R$ 24,00",
+        "*Nome:* João Pereira",
         "",
-        "Total: R$ 36,50",
+        "━━━━━━━━━━━━━━",
+        "*RESUMO DO PEDIDO*",
         "",
-        "Aguardo o retorno sobre a disponibilidade dos produtos para combinar pagamento e entrega.",
+        "2,5 kg Banana ................. R$ 12,50",
+        "3x Doce de Buriti ............. R$ 24,00",
+        "",
+        "━━━━━━━━━━━━━━",
+        "*TOTAL: R$ 36,50*",
+        "",
+        "Como podemos combinar a entrega ou retirada e o pagamento?",
+        "",
+        "Obrigada pela atenção! 💚",
       ].join("\n"),
     );
     expect(pedidoMaria!.urlWhatsapp).toBe(
-      `https://wa.me/5589999123456?text=${encodeURIComponent(pedidoMaria!.mensagem)}`,
+      `https://api.whatsapp.com/send?phone=5589999123456&text=${encodeURIComponent(pedidoMaria!.mensagem)}`,
     );
+  });
+
+  it("mostra quantidade fracionada em kg e subtotal arredondado na mensagem", () => {
+    const tomate = { ...banana, nome: "Tomate", preco: 9.9 };
+    const [pedido] = montarPedidos("Ana", [{ produtoId: tomate.id, quantidade: 0.333 }], [tomate]).pedidos;
+    expect(pedido!.total).toBe(3.3);
+    expect(pedido!.mensagem).toContain("0,333 kg Tomate ............... R$ 3,30");
+    expect(pedido!.mensagem).toContain("*TOTAL: R$ 3,30*");
   });
 
   it("separa itens indisponíveis sem bloquear os demais", () => {
