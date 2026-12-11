@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react"
 import { Producer } from "../types"
-import associationLogo from "../assets/logo-associacao.png"
+import associationLogo from "../assets/logo-associacao-branca.svg"
 import { Lock, Menu, X, Store, Grid, User } from "lucide-react"
 
 interface HeaderProps {
@@ -43,7 +43,7 @@ export const Header: React.FC<HeaderProps> = ({
 
 
   return (
-    <header ref={headerRef} style={mobileMenuOpen ? { zIndex: 60, backdropFilter: "none", WebkitBackdropFilter: "none" } : undefined} className="header sticky top-0 z-30 bg-[#fffdf8]/95 backdrop-blur-md border-b border-[#173f2a]/10 transition-all">
+    <header ref={headerRef} style={mobileMenuOpen ? { zIndex: 60, backdropFilter: "none", WebkitBackdropFilter: "none" } : undefined} className="header sticky top-0 z-30 transition-all">
       <div className="shell header-inner flex items-center justify-between h-16 sm:h-20">
         {/* Brand - Logo e nome */}
         <button
@@ -54,11 +54,11 @@ export const Header: React.FC<HeaderProps> = ({
           <img
             src={associationLogo}
             alt=""
-            className="h-10 w-10 shrink-0 object-contain transition-transform group-hover:scale-105 sm:h-12 sm:w-12"
+            className="h-12 w-12 shrink-0 object-contain transition-transform group-hover:scale-105 sm:h-14 sm:w-14"
           />
           <div>
-            <strong className="block text-[#0b2d1d] font-serif text-sm sm:text-lg font-bold leading-tight">
-              Associação São João dos Marrocos
+            <strong className="block max-w-[440px] text-[#0b2d1d] font-serif text-[13px] sm:text-base font-bold leading-tight">
+              Associação dos Produtores São João dos Marrocos
             </strong>
             <small className="block text-[#677269] text-[9px] sm:text-[10px] tracking-wider uppercase font-semibold">
               Vitrine de Produtos Rurais
@@ -74,6 +74,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onNavigateHome}
+            aria-current={currentView === "showcase" ? "page" : undefined}
             className={`flex items-center gap-1.5 transition-colors cursor-pointer py-1.5 border-b-2 ${
               currentView === "showcase"
                 ? "border-[#173f2a] text-[#173f2a]"
@@ -87,6 +88,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onNavigateProducers}
+            aria-current={currentView === "producers-list" || currentView === "producer-page" ? "page" : undefined}
             className={`flex items-center gap-1.5 transition-colors cursor-pointer py-1.5 border-b-2 ${
               currentView === "producers-list" || currentView === "producer-page"
                 ? "border-[#173f2a] text-[#173f2a]"
@@ -102,6 +104,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onOpenDashboard}
+              aria-current={currentView === "dashboard" ? "page" : undefined}
               className={`flex items-center gap-1.5 transition-colors cursor-pointer py-1.5 border-b-2 ${
                 currentView === "dashboard"
                   ? "border-[#173f2a] text-[#173f2a]"

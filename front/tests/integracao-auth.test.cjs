@@ -169,7 +169,7 @@ test('cadastro envia apenas solicitação, não autentica e bloqueia envio dupli
   }
   const props = { isOpen: true, onClose() {}, onLoginSuccess() { login++ } }
   let tree = render(ProducerLoginModal, props)
-  tree.find(n => n.type === 'button' && n.children.includes('Quero me cadastrar como produtor')).props.onClick()
+  tree.find(n => n.type === 'button' && n.children.includes('Cadastre-se como produtor')).props.onClick()
   const fields = { 'acesso-nome': 'Nova Produtora', 'acesso-telefone': '86999999999', 'login-email': 'NOVA@example.com', 'login-password': 'SenhaExemplo123' }
   for (const [id, value] of Object.entries(fields)) {
     tree = render(ProducerLoginModal, props)
