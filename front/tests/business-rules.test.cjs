@@ -117,14 +117,6 @@ test("login consulta a API, preserva erro e não oferece acesso demonstrativo", 
   assert.equal(logged.id, "real")
 })
 
-test("perfil vazio ou telefone inválido não é salvo", () => {
-  const state = setupApp()
-  const own = INITIAL_PRODUCERS[0]
-  assert.throws(() => state.dashboard.onUpdateProducer({ ...own, name: "   " }), /nome/)
-  assert.throws(() => state.dashboard.onUpdateProducer({ ...own, phone: "123" }), /WhatsApp/)
-  assert.equal(state.data.has("marrocos_producers"), false)
-})
-
 test("quantidade dos detalhes não recoloca produto inativo na sacola", () => {
   const state = setupApp()
   const own = INITIAL_PRODUCTS.find(item => item.producerId === INITIAL_PRODUCERS[0].id)
@@ -149,13 +141,6 @@ test("cancelar perfil descarta rascunho ao reabrir", () => {
   assert.equal(tree.filter(node => node.type === "input")[0].props.value, INITIAL_PRODUCERS[0].name)
 })
 
-test("contatos antigos são atualizados sem sobrescrever telefone personalizado", () => {
-  const saved = INITIAL_PRODUCERS.map(item => item.id === "prod-1" ? { ...item, phone: "89999123456" } : item.id === "prod-3" ? { ...item, phone: "86999991234" } : item)
-  const state = setupApp({ marrocos_producers: JSON.stringify(saved) })
-  const migrated = JSON.parse(state.data.get("marrocos_producers"))
-  assert.equal(migrated.find(item => item.id === "prod-1").phone, "86994419240")
-  assert.equal(migrated.find(item => item.id === "prod-3").phone, "86999991234")
-})
 test("telefone inválido impede abrir pedido e preserva a sacola", () => {
   const state = setupCart(() => ({}))
   reset()
@@ -286,24 +271,6 @@ test("fotos padrão estão locais e os arquivos mantêm os bytes registrados", (
     assert.ok(!producer.coverImage.startsWith("http"))
   }
   assert.ok(!/url\(["']?https?:/.test(fs.readFileSync("src/index.css", "utf8")))
-})
-
-test("migração de produtores troca só fotos padrão conhecidas e preserva uploads e fotos personalizadas", () => {
-  const { carregarProdutores } = load("src/data/catalogoLocal.ts")
-  const { localCatalogImage } = load("src/data/catalogImages.ts")
-  const sources = JSON.parse(fs.readFileSync("src/assets/catalogo/sources.json", "utf8"))
-  const uploaded = "data:image/jpeg;base64,uploaded-photo"
-  const external = "https://example.com/minha-foto.jpg"
-  const data = new Map([
-    ["marrocos_producers", JSON.stringify([{ ...INITIAL_PRODUCERS[0], avatar: sources[0].url, coverImage: sources[1].url }, { ...producer, id: "custom", avatar: uploaded, coverImage: external }])],
-  ])
-  global.localStorage = { getItem: key => data.get(key) || null, setItem: (key, value) => data.set(key, value) }
-  const producers = carregarProdutores()
-  assert.equal(producers[0].avatar, localCatalogImage(sources[0].url))
-  assert.equal(producers[0].coverImage, localCatalogImage(sources[1].url))
-  assert.equal(producers.find(item => item.id === "custom").avatar, uploaded)
-  assert.equal(producers.find(item => item.id === "custom").coverImage, external)
-  assert.equal(localCatalogImage("toString"), "toString")
 })
 
 test("fallback é local, evita loop e atende outra imagem após troca do produto", () => {

@@ -25,7 +25,7 @@ function iniciar(rotas) {
   }
   const avisos = [], removidosSacola = []
   let alteracoes = 0
-  const options = { onToast: m => avisos.push(m), onAccountSwitch() {}, onRemoveFromCart: id => removidosSacola.push(id), onProdutosAlterados: () => alteracoes++ }
+  const options = { onToast: m => avisos.push(m), onAccountSwitch() {}, onRemoveFromCart: id => removidosSacola.push(id), onVitrineAlterada: () => alteracoes++ }
   const hook = () => render(() => useCatalogoManager(options))[0]
   return { hook, chamadas, avisos, removidosSacola, removidos, alteracoes: () => alteracoes }
 }

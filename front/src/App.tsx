@@ -83,6 +83,9 @@ export default function App() {
     sairDaConta: sairDaContaBase,
     aprovarCadastro,
     atualizarPerfil,
+    trocarFotoPerfil,
+    removerFotoPerfil,
+    trocarSenha,
     alternarSituacaoProduto,
     excluirProduto,
     salvarProduto: salvarProdutoBase,
@@ -90,7 +93,7 @@ export default function App() {
     onToast: showToast,
     onAccountSwitch: (contaId) => trocarSacolaRef(contaId),
     onRemoveFromCart: (productId) => removerItemRef(productId),
-    onProdutosAlterados: () => recarregarCatalogoRef(),
+    onVitrineAlterada: () => recarregarCatalogoRef(),
   })
 
   const {
@@ -366,6 +369,9 @@ export default function App() {
             productsError={erroProdutos}
             onRetryProducts={recarregarProdutos}
             onUpdateProducer={atualizarPerfil}
+            onChangePhoto={trocarFotoPerfil}
+            onRemovePhoto={removerFotoPerfil}
+            onChangePassword={trocarSenha}
             onToggleStatus={alternarSituacaoProduto}
             onDeleteProduct={excluirProduto}
             onOpenCreateProduct={() => {
