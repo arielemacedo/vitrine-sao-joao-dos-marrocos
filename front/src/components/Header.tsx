@@ -56,9 +56,11 @@ export const Header: React.FC<HeaderProps> = ({
             alt=""
             className="h-12 w-12 shrink-0 object-contain transition-transform group-hover:scale-105 sm:h-14 sm:w-14"
           />
-          <div>
-            <strong className="block max-w-[440px] text-[#0b2d1d] font-serif text-[13px] sm:text-base font-bold leading-tight">
-              Associação dos Produtores São João dos Marrocos
+          <div className="min-w-0">
+            {/* Celular: nome curto em 1 linha; telas maiores: nome completo */}
+            <strong className="block max-w-[440px] text-[#0b2d1d] font-serif text-[15px] sm:text-base font-bold leading-tight whitespace-nowrap sm:whitespace-normal">
+              <span className="sm:hidden">São João dos Marrocos</span>
+              <span className="hidden sm:inline">Associação dos Produtores São João dos Marrocos</span>
             </strong>
             <small className="block text-[#677269] text-[9px] sm:text-[10px] tracking-wider uppercase font-semibold">
               Vitrine de Produtos Rurais
@@ -129,7 +131,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Mobile Hamburger Button */}
         <button
           type="button"
-          className="md:hidden w-9 h-9 flex items-center justify-center rounded-lg text-[#18231d] hover:bg-gray-100 transition"
+          className="md:hidden w-11 h-11 flex items-center justify-center rounded-lg text-[#18231d] hover:bg-gray-100 transition"
           onClick={() => setMobileMenuOpen((open) => !open)}
           aria-label="Menu"
           aria-expanded={mobileMenuOpen}

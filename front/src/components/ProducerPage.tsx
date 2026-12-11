@@ -1,10 +1,9 @@
-import associationLogo from "../assets/logo-associacao.png"
-import { applyImageFallback } from "../utils/imageFallback"
-import React from "react"
+import React, { useState } from "react"
 import { Producer, Product } from "../types"
 import { ProductCard } from "./ProductCard"
-import { ArrowLeft, MessageCircle, Sparkles, CheckCircle2 } from "lucide-react"
+import { ArrowLeft, MapPin } from "lucide-react"
 import { gerarLinkContatoWhatsApp } from "../utils/whatsapp"
+import { iniciais, primeiroNome, semFotoPropria } from "../utils/produtor"
 
 interface ProducerPageProps {
   producer: Producer
@@ -35,90 +34,92 @@ export const ProducerPage: React.FC<ProducerPageProps> = ({
   )
 
   const directWhatsAppUrl = gerarLinkContatoWhatsApp(producer)
+  const firstName = primeiroNome(producer.name)
+
+  // Falhas de carregamento caem no visual padrão (iniciais / gradiente)
+  const [failedAvatar, setFailedAvatar] = useState<string | null>(null)
+  const [failedCover, setFailedCover] = useState<string | null>(null)
+  const showPhoto = !semFotoPropria(producer.avatar) && failedAvatar !== producer.avatar
+  const showCover = !!producer.coverImage && failedCover !== producer.coverImage
+
+  const location = producer.location?.trim()
 
   return (
     <div className="producer-page animate-in fade-in duration-300 pb-20">
-      {/* Top Breadcrumb navigation */}
-      <div className="bg-[#f0f5ed] border-b border-[#dfe4dc] py-3.5">
-        <div className="shell flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#173f2a] hover:text-[#0b2d1d] transition-colors cursor-pointer"
-          >
-            <ArrowLeft size={16} />
-            <span>Voltar para a vitrine principal</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Producer Hero Profile Header */}
-      <section className="bg-gradient-to-b from-[#f8f4eb] to-[#fffdf8] border-b border-[#dfe4dc] py-8 sm:py-10">
+      {/* Topo do perfil: banner no estilo do hero da vitrine + avatar sobreposto */}
+      <section className="producer-hero">
         <div className="shell">
-          <div className="flex flex-col md:flex-row items-center md:items-start gap-6 sm:gap-8">
-            {/* Avatar / Portrait */}
-            <div className="relative shrink-0">
-              <img
-                src={producer.avatar}
-                onError={e => applyImageFallback(e.currentTarget, producer.avatar, associationLogo)}
-                alt={producer.name}
-                className="w-24 h-24 sm:w-32 sm:h-32 rounded-full object-cover shadow-md border-4 border-white"
-              />
-              <span
-                className="absolute bottom-1 right-1 bg-[#3f7449] text-white p-1 rounded-full shadow"
-                title="Produtor Verificado"
-              >
-                <CheckCircle2 size={16} />
-              </span>
+          <div className="compact-banner producer-hero-banner">
+            {showCover ? (
+              <>
+                <img src={producer.coverImage} alt="" onError={() => setFailedCover(producer.coverImage ?? null)} />
+                <div className="producer-hero-banner-shade" aria-hidden="true" />
+              </>
+            ) : (
+              <div className="compact-banner-bg" aria-hidden="true" />
+            )}
+            {/* Mesmo botão do banner da página de produtores */}
+            <div className="compact-banner-inner">
+              <button type="button" onClick={onBack} className="producer-back-button">
+                <ArrowLeft size={16} aria-hidden="true" />
+                Voltar à vitrine
+              </button>
+            </div>
+          </div>
+
+          <div className="producer-hero-body">
+            <div className="producer-hero-avatar">
+              {showPhoto ? (
+                <img
+                  src={producer.avatar}
+                  onError={() => setFailedAvatar(producer.avatar)}
+                  alt={producer.name}
+                />
+              ) : (
+                <span className="producer-hero-initials" role="img" aria-label={producer.name}>
+                  {iniciais(producer.name)}
+                </span>
+              )}
             </div>
 
-            {/* Info */}
-            <div className="flex-1 text-center md:text-left">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[#dfe9dc] text-[#173f2a] text-[11px] font-bold rounded-full uppercase tracking-wider mb-2">
-                <Sparkles size={12} />
-                Produtor Rural Associado
-              </div>
-              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#0b2d1d] mb-1.5">
-                {producer.name}
-              </h1>
-              {producer.bio && (
-                <p className="text-[#677269] max-w-2xl text-xs sm:text-sm leading-relaxed mb-3">
-                  {producer.bio}
+            <div className="producer-hero-info">
+              <h1 className="producer-hero-name">{producer.name}</h1>
+
+              {/* Informações opcionais: só aparecem se existirem no cadastro */}
+              {location && (
+                <p className="producer-hero-location">
+                  <MapPin size={15} aria-hidden="true" />
+                  <span>{location}</span>
                 </p>
               )}
+              {producer.bio && <p className="producer-hero-bio">{producer.bio}</p>}
 
               {/* Contact info (RF04) */}
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 text-xs mt-2">
-                <a
-                  href={directWhatsAppUrl || undefined}
-                  aria-disabled={!directWhatsAppUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 bg-[#25D366] hover:bg-[#20ba59] text-white font-bold px-3 py-1.5 rounded-lg shadow-xs transition-transform hover:scale-[1.02]"
-                >
-                  <MessageCircle size={15} />
-                  <span>Conversar no WhatsApp</span>
-                </a>
-              </div>
+              <a
+                href={directWhatsAppUrl || undefined}
+                aria-disabled={!directWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="producer-card-action producer-hero-whatsapp"
+              >
+                <span className="producer-hero-whatsapp-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                    <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35Z" />
+                    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.83 9.83 0 0 0 12.04 2Zm0 18.15h-.01a8.23 8.23 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.25-8.23a8.2 8.2 0 0 1 5.83 2.42 8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23Z" />
+                  </svg>
+                </span>
+                <span>{directWhatsAppUrl ? `Falar com ${firstName} no WhatsApp` : "WhatsApp indisponível"}</span>
+              </a>
             </div>
           </div>
         </div>
       </section>
 
       {/* Producer's Product Listing (RF04) */}
-      <section className="shell py-8">
-        <div className="flex flex-col sm:flex-row items-baseline justify-between gap-2 mb-6 pb-3 border-b border-[#dfe4dc]">
-          <div>
-            <span className="kicker">Catálogo Exclusivo</span>
-            <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#173f2a]">
-              Colheita e Produtos de {producer.name}
-            </h2>
-          </div>
-          <span className="text-xs font-medium text-[#677269]">
-            {producerActiveProducts.length}{" "}
-            {producerActiveProducts.length === 1 ? "produto ativo disponível" : "produtos ativos disponíveis"}
-          </span>
-        </div>
+      <section className="shell producer-catalog">
+        <h2 className="text-xl sm:text-2xl font-bold text-[#173f2a] mb-4 sm:mb-5">
+          Produtos de {firstName}
+        </h2>
 
         {producerActiveProducts.length === 0 ? (
           <div className="empty bg-[#f8f4eb] rounded-xl p-10 text-center border border-dashed border-[#dfe4dc]">
@@ -147,6 +148,8 @@ export const ProducerPage: React.FC<ProducerPageProps> = ({
                 onRemoveItem={onRemoveItem}
                 onSelectProducer={onSelectProducer}
                 onOpenDetail={onOpenDetail}
+                showProducer={false}
+                compact
               />
             ))}
           </div>

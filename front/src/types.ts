@@ -41,6 +41,8 @@ export interface Producer {
   avatarAttribution?: ProductImageAttribution
 
   coverImage?: string
+
+  location?: string // Opcional: localidade/comunidade, exibida no perfil se existir
 }
 
 export interface Product {

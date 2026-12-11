@@ -671,3 +671,41 @@ img { display: block; max-width: 100%; }
 }
 
 .sort-chevron { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--forest); pointer-events: none; }
+
+/* Perfil do produtor: banner no estilo do hero da vitrine + avatar sobreposto */
+.producer-hero { padding-bottom: 24px; }
+.producer-hero-banner { height: 140px; margin-bottom: 0; }
+.producer-hero-banner > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.producer-hero-banner-shade { position: absolute; inset: 0; background: linear-gradient(to right, rgba(11,45,29,.8), rgba(11,45,29,.48) 60%, rgba(11,45,29,.12)); }
+.producer-hero-body { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.producer-hero-avatar { position: relative; z-index: 1; flex-shrink: 0; width: 96px; height: 96px; margin-top: -48px; }
+.producer-hero-avatar > img,
+.producer-hero-initials { width: 100%; height: 100%; box-sizing: border-box; border: 4px solid #ffffff; border-radius: 50%; box-shadow: var(--shadow); }
+.producer-hero-avatar > img { object-fit: cover; background: #ffffff; }
+.producer-hero-initials { display: flex; align-items: center; justify-content: center; background: var(--forest); color: #ffffff; font-family: var(--sans); font-size: 34px; font-weight: 700; user-select: none; }
+.producer-hero-info { width: 100%; min-width: 0; margin-top: 12px; }
+.producer-hero-name { margin: 0 0 4px; color: var(--forest); font-family: var(--sans); font-size: 23px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.producer-hero-location { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 6px; color: var(--muted); font-size: 14px; }
+.producer-hero-location svg { flex-shrink: 0; color: var(--leaf); }
+.producer-hero-bio { max-width: 42rem; margin: 0 auto; color: var(--ink); font-size: 14px; line-height: 1.5; }
+/* Cores, borda, radius e fonte vêm de .producer-card-action ("Entrar na loja"); aqui só tamanho e estados */
+.producer-hero-whatsapp { max-width: 100%; height: auto; min-height: 36px; margin-top: 12px; padding: 4px 12px; box-sizing: border-box; font-size: 12px; line-height: 1.25; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.producer-hero-whatsapp:hover { border-color: var(--forest-dark); background: var(--forest-dark); }
+.producer-hero-whatsapp:focus-visible { outline: 3px solid var(--forest); outline-offset: 3px; }
+.producer-hero-whatsapp-icon { display: inline-flex; flex-shrink: 0; color: #ffffff; }
+.producer-hero-whatsapp-icon svg { width: 16px; height: 16px; }
+.producer-hero-whatsapp[aria-disabled="true"] { border-color: var(--line); background: var(--line); color: var(--muted); cursor: not-allowed; pointer-events: none; }
+.producer-hero-whatsapp[aria-disabled="true"] .producer-hero-whatsapp-icon { color: var(--muted); }
+.producer-hero-whatsapp > span:last-child { min-width: 0; text-align: center; text-wrap: balance; }
+.producer-catalog { padding-block: 24px 32px; }
+
+@media (min-width: 768px) {
+  .producer-hero { padding-bottom: 32px; }
+  .producer-hero-banner { height: 180px; }
+  .producer-hero-body { flex-direction: row; align-items: flex-start; gap: 24px; padding-inline: 24px; text-align: left; }
+  .producer-hero-avatar { width: 128px; height: 128px; margin-top: -56px; }
+  .producer-hero-initials { font-size: 44px; }
+  .producer-hero-info { margin-top: 16px; }
+  .producer-hero-name { font-size: 28px; }
+  .producer-hero-bio { margin-inline: 0; }
+}

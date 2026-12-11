@@ -15,6 +15,10 @@ interface ProductCardProps {
   onRemoveItem: (productId: string) => void
   onOpenDetail: (product: Product) => void
   cartQuantity: number
+  /** Mostra o link com o nome do produtor (padrão: sim). Na página do produtor é redundante. */
+  showProducer?: boolean
+  /** Nome sem altura fixa de 2 linhas: preço logo abaixo do nome. */
+  compact?: boolean
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
@@ -26,6 +30,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onRemoveItem,
   onOpenDetail,
   cartQuantity,
+  showProducer = true,
+  compact = false,
 }) => {
   const estaNaSacola = cartQuantity > 0
   const passo = passoQuantidade(product.unit)
@@ -62,7 +68,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
 
         <div className="product-info px-3.5 py-3 sm:px-4 sm:py-3.5">
-          <h3 className="product-name font-sans font-bold uppercase text-[#18231d]" title={product.name}>
+          <h3 className={`product-name font-sans font-bold uppercase text-[#18231d] ${compact ? "h-auto!" : ""}`} title={product.name}>
             {product.name}
           </h3>
 
@@ -75,7 +81,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </span>
           </div>
 
-          <button
+          {showProducer && <button
             type="button"
             onClick={(e) => {
               e.stopPropagation()
@@ -88,7 +94,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <span className="truncate">
               {producer?.name || "Produtor Local"}
             </span>
-          </button>
+          </button>}
         </div>
       </div>
 
