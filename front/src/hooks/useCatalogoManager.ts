@@ -10,7 +10,7 @@ import {
   normalizarTelefone,
 } from "../utils/validacao";
 import { EVENTO_SESSAO_ENCERRADA } from "../services/sessao";
-import { sair } from "../services/autenticacao";
+import { recuperarPerfil, sair } from "../services/autenticacao";
 import {
   aprovarSolicitacaoAdmin,
   listarProdutoresAdmin,
@@ -167,6 +167,22 @@ const sairDaConta = async () => {
     setAuthenticatedProducer(null)
   }
 }
+
+  /**
+   * Busca de novo o perfil na API para saber se a associação já aprovou o cadastro.
+   * Devolve true quando aprovado; o painel é liberado ao atualizar a conta aberta.
+   */
+  const atualizarStatusCadastro = async (): Promise<boolean> => {
+    const contaAtual = authenticatedProducer;
+    if (!contaAtual) throw new Error("Entre na sua conta novamente.");
+    const perfil = await recuperarPerfil();
+    if (!perfil) throw new Error("Entre na sua conta novamente.");
+    if (perfil.id !== contaAtual.id) throw new Error("A sessão mudou. Tente novamente.");
+    setAuthenticatedProducer((atual) => (atual?.id === perfil.id ? perfil : atual));
+    const aprovado = perfil.authorized !== false;
+    if (aprovado) onToast("Cadastro aprovado! Seu painel foi liberado.");
+    return aprovado;
+  };
 
   const aprovarCadastro = async (id: string) => {
     if (!authenticatedProducer?.admin) {
@@ -371,6 +387,7 @@ const sairDaConta = async () => {
     authenticatedProducer,
     entrarNaConta,
     sairDaConta,
+    atualizarStatusCadastro,
     aprovarCadastro,
     atualizarPerfil,
     trocarFotoPerfil,

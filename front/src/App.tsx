@@ -7,12 +7,13 @@ import { useFiltrosCatalogo } from "./hooks/useFiltrosCatalogo"
 import { useSacola } from "./hooks/useSacola"
 
 import { AssociationDashboard } from "./components/AssociationDashboard"
+import { AguardandoAprovacao } from "./components/AguardandoAprovacao"
 
 import { CATEGORIAS_PRODUTO } from "./data/tiposProduto"
 
 import associationLogo from "./assets/logo-associacao.png"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
 
 import { Producer, Product, ProductCategory } from "./types"
 
@@ -81,6 +82,7 @@ export default function App() {
     authenticatedProducer,
     entrarNaConta: entrarNaContaBase,
     sairDaConta: sairDaContaBase,
+    atualizarStatusCadastro,
     aprovarCadastro,
     atualizarPerfil,
     trocarFotoPerfil,
@@ -261,6 +263,41 @@ export default function App() {
     return () => window.removeEventListener(EVENTO_SESSAO_ENCERRADA, aoExpirar)
   }, [])
 
+  // Cadastro pendente: ao voltar para a aba, busca o status de novo no backend.
+  // Se a associação já aprovou, o painel aparece sozinho.
+  const atualizarStatusRef = useRef(atualizarStatusCadastro)
+  atualizarStatusRef.current = atualizarStatusCadastro
+  const idCadastroPendente =
+    authenticatedProducer && !authenticatedProducer.admin && authenticatedProducer.authorized === false
+      ? authenticatedProducer.id
+      : null
+
+  useEffect(() => {
+    if (!idCadastroPendente) return
+    const INTERVALO_MINIMO = 10_000
+    // O status acabou de vir do login ou do carregamento da página.
+    let ultimaChecagem = Date.now()
+    let emAndamento = false
+
+    const checar = () => {
+      if (document.visibilityState !== "visible" || emAndamento) return
+      if (Date.now() - ultimaChecagem < INTERVALO_MINIMO) return
+      emAndamento = true
+      ultimaChecagem = Date.now()
+      // Falhas de rede ficam em silêncio; tenta de novo na próxima volta à aba.
+      atualizarStatusRef.current().catch(() => {}).finally(() => {
+        emAndamento = false
+      })
+    }
+
+    document.addEventListener("visibilitychange", checar)
+    window.addEventListener("focus", checar)
+    return () => {
+      document.removeEventListener("visibilitychange", checar)
+      window.removeEventListener("focus", checar)
+    }
+  }, [idCadastroPendente])
+
   const salvarProduto = async (product: Product, imagem?: Blob) => {
     // Se a API recusar, o erro volta para o formulário, que continua aberto.
     await salvarProdutoBase(product, imagem)
@@ -345,19 +382,12 @@ export default function App() {
             onViewShowcase={abrirVitrine}
           />
         ) : authenticatedProducer.authorized === false ? (
-          <section className="shell association-empty">
-            <h1>Aguardando aprovação</h1>
-            <p>
-              A associação precisa aprovar seu cadastro para liberar o painel.
-            </p>
-            <button
-              type="button"
-              className="button button-ghost"
-              onClick={sairDaConta}
-            >
-              Sair
-            </button>
-          </section>
+          <AguardandoAprovacao
+            producer={authenticatedProducer}
+            onSair={sairDaConta}
+            onAbrirProdutos={abrirVitrine}
+            onAbrirProdutores={abrirProdutores}
+          />
         ) : (
           <ProducerDashboard
             currentProducer={authenticatedProducer}

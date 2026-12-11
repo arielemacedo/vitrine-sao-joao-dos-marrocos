@@ -236,3 +236,30 @@ test('painel: foto é trocada pelo menu do avatar e não aparece dentro do "Edit
   assert.ok(!tree.some(n => n.props.id === 'profile-photo'))
   assert.ok(tree.some(n => n.props.role === 'alert' && n.children.includes('Falha ao remover')))
 })
+
+test('atualizar status do cadastro mantém a tela de espera enquanto o cadastro está pendente', async () => {
+  const ctx = iniciar(c => c.method === 'GET' && c.url === '/meu-perfil' ? json({ ...perfilApi, autorizado: false }) : semApi(c))
+  const sair = await entrar(ctx, { ...conta, authorized: false })
+  assert.equal(await ctx.hook().atualizarStatusCadastro(), false)
+  assert.deepEqual(naoGet(ctx).map(c => `${c.method} ${c.url}`), ['GET /meu-perfil'])
+  assert.equal(ctx.hook().authenticatedProducer.authorized, false)
+  assert.ok(!ctx.avisos.some(m => m.includes('aprovado')))
+  sair()
+})
+
+test('atualizar status do cadastro libera o painel quando a associação já aprovou', async () => {
+  const ctx = iniciar(c => c.method === 'GET' && c.url === '/meu-perfil' ? json(perfilApi) : semApi(c))
+  const sair = await entrar(ctx, { ...conta, authorized: false })
+  assert.equal(await ctx.hook().atualizarStatusCadastro(), true)
+  assert.equal(ctx.hook().authenticatedProducer.authorized, true)
+  assert.ok(ctx.avisos.includes('Cadastro aprovado! Seu painel foi liberado.'))
+  sair()
+})
+
+test('atualizar status do cadastro repassa a falha da API sem mudar a conta', async () => {
+  const ctx = iniciar(c => erro(500))
+  const sair = await entrar(ctx, { ...conta, authorized: false })
+  await assert.rejects(ctx.hook().atualizarStatusCadastro())
+  assert.equal(ctx.hook().authenticatedProducer.authorized, false)
+  sair()
+})
