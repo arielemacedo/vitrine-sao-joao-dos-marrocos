@@ -3,12 +3,10 @@ import { applyImageFallback } from "../utils/imageFallback"
 import { EstadoCatalogo } from "./EstadoCatalogo"
 import React, { useMemo, useState } from "react"
 import { Product, Producer } from "../types"
-import { gerarLinkContatoWhatsApp } from "../utils/whatsapp"
 import {
   ArrowLeft,
   ArrowDownUp,
   ChevronDown,
-  Phone,
   Search,
   Store,
 } from "lucide-react"
@@ -112,75 +110,31 @@ export const ProducersListView: React.FC<ProducersListViewProps> = ({
         </div>
 
         {carregando || erro ? <EstadoCatalogo carregando={carregando} erro={erro} onRetry={onRetry} /> : visibleProducers.length ? (
-          <div className="mx-auto grid max-w-[1200px] grid-cols-2 items-start gap-3 pb-12 sm:gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {visibleProducers.map((prod) => {
-              const directWhatsApp = gerarLinkContatoWhatsApp(prod)
-
-              return (
-                <div
-                  key={prod.id}
-                  className="producer-directory-card group mx-auto flex min-w-0 w-full max-w-[260px] flex-col justify-between overflow-hidden rounded-xl border border-[#dfe4dc] bg-[#fffdf8] shadow-xs transition-shadow hover:shadow-md"
-                >
-                  <div>
-                    <button
-                      type="button"
-                      className="block h-24 sm:h-[104px] w-full cursor-pointer overflow-hidden bg-[#e6eee2] text-left"
-                      onClick={() => onSelectProducer(prod.id)}
-                      aria-label={`Entrar na loja de ${prod.name}`}
-                    >
-                      {prod.coverImage && (
-                        <img
-                          src={prod.coverImage}
-                          alt=""
-                          className="h-full w-full object-cover"
-                        />
-                      )}
-                    </button>
-
-                    <div className="px-3 pb-3">
-                      <div className="-mt-9 mb-2">
-                        <img
-                          src={prod.avatar}
-                          onError={e => applyImageFallback(e.currentTarget, prod.avatar, associationLogo)}
-                          alt={prod.name}
-                          className="h-[72px] w-[72px] rounded-full border-4 border-[#fffdf8] object-cover shadow-sm"
-                        />
-                      </div>
-                      <h2 className="producer-card-name mb-1 overflow-hidden break-words font-sans text-base font-bold leading-tight text-[#18231d] line-clamp-2 sm:text-lg">
-                        {prod.name}
-                      </h2>
-                      <a
-                        href={directWhatsApp || undefined}
-                        aria-disabled={!directWhatsApp}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(event) => event.stopPropagation()}
-                        className="mb-2 flex items-center gap-1 text-[11px] font-medium text-[#3f7449] hover:underline"
-                      >
-                        <Phone size={12} className="shrink-0" />
-                        <span className="min-w-0 break-all">{prod.phone}</span>
-                      </a>
-
-                      {prod.bio && (
-                        <p className="producer-card-bio break-words m-0 overflow-hidden text-[11px] leading-[16px] text-[#677269] line-clamp-2">
-                          {prod.bio}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex justify-center border-t border-[#dfe4dc]/60 px-3 py-2">
-                    <button
-                      type="button"
-                      onClick={() => onSelectProducer(prod.id)}
-                      className="producer-store-button button button-primary w-full max-w-[190px] justify-center text-xs px-3.5 py-2 rounded-lg flex items-center gap-1 cursor-pointer"
-                    >
-                      <Store size={14} />
-                      <span>Entrar na Loja</span>
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
+          <div className="producer-grid">
+            {visibleProducers.map((prod) => (
+              <button
+                key={prod.id}
+                type="button"
+                className="producer-card"
+                onClick={() => onSelectProducer(prod.id)}
+                aria-label={`Entrar na loja de ${prod.name}`}
+              >
+                <span className="producer-card-cover">
+                  {prod.coverImage && <img src={prod.coverImage} alt="" loading="lazy" />}
+                </span>
+                <img
+                  src={prod.avatar}
+                  onError={e => applyImageFallback(e.currentTarget, prod.avatar, associationLogo)}
+                  alt=""
+                  className="producer-card-avatar"
+                />
+                <span className="producer-card-name" title={prod.name}>{prod.name}</span>
+                <span className="producer-card-bio" title={prod.bio || undefined}>{prod.bio || "Produtor da associação"}</span>
+                <span className="producer-card-action" aria-hidden="true">
+                  <Store size={14} /> Entrar na loja
+                </span>
+              </button>
+            ))}
           </div>
         ) : (
           <div className="producer-directory-empty">

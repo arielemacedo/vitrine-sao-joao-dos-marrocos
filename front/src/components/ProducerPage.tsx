@@ -3,7 +3,7 @@ import { applyImageFallback } from "../utils/imageFallback"
 import React from "react"
 import { Producer, Product } from "../types"
 import { ProductCard } from "./ProductCard"
-import { ArrowLeft, Phone, MessageCircle, Sparkles, CheckCircle2 } from "lucide-react"
+import { ArrowLeft, MessageCircle, Sparkles, CheckCircle2 } from "lucide-react"
 import { gerarLinkContatoWhatsApp } from "../utils/whatsapp"
 
 interface ProducerPageProps {
@@ -89,12 +89,6 @@ export const ProducerPage: React.FC<ProducerPageProps> = ({
 
               {/* Contact info (RF04) */}
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 text-xs mt-2">
-                <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-[#dfe4dc] text-[#18231d]">
-                  <Phone size={14} className="text-[#3f7449]" />
-                  <span className="font-medium">WhatsApp:</span>
-                  <span className="font-bold text-[#173f2a]">{producer.phone}</span>
-                </div>
-
                 <a
                   href={directWhatsAppUrl || undefined}
                   aria-disabled={!directWhatsAppUrl}
